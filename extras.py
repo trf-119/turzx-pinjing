@@ -18,6 +18,7 @@ from netease_position import NetEaseProgressProbe
 
 NO_WINDOW = 0x08000000
 LYRIC_DISPLAY_DELAY = 0.25  # 秒：吸收进度条整像素量化与客户端换行动画的轻微滞后
+LYRIC_ESTIMATED_DELAY = 0.03  # 秒：后台单调时钟只需抵消渲染端平均一个节拍的提前量
 
 
 class _ThreadEntry32(ctypes.Structure):
@@ -419,7 +420,10 @@ class MediaInfo:
                           media_app=app_name,
                           media_position_seconds=round(position, 1), media_duration_seconds=round(duration, 1),
                           media_position=_clock(position), media_duration=_clock(duration), media_progress=progress)
-            values.update(self.lyrics.snapshot(max(0.0, position - LYRIC_DISPLAY_DELAY)))
+            # 像素进度线包含整像素量化与客户端重绘延迟，保留 0.25 s 补偿；后台
+            # 隐藏模式使用连续单调时钟，不再叠加这 0.25 s，否则换句会稳定偏慢。
+            lyric_delay = LYRIC_DISPLAY_DELAY if self._visual_anchored else LYRIC_ESTIMATED_DELAY
+            values.update(self.lyrics.snapshot(max(0.0, position - lyric_delay)))
             values["_album_artwork"] = self.lyrics.resolved_artwork()
         else:
             self._timeline_key = None
