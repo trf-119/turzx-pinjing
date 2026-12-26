@@ -159,7 +159,18 @@ aside::-webkit-scrollbar-thumb, #props::-webkit-scrollbar-thumb { background: #3
   background: linear-gradient(145deg, #1e2537, #181d2b);
 }
 .themeCard .themeBtn:hover { border-color: #4ba8ce; background: linear-gradient(145deg, #232d42, #1b2232); box-shadow: 0 5px 15px #0005; transform: translateY(-1px); }
-.themeBtn b { display: block; max-width: 100%; padding-right: 17px; font-size: 13px; line-height: 1.35; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.themeBtn b {
+  display: block;
+  max-width: 100%;
+  padding-right: 28px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text);
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 .themeBtn small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #8e98b2; font-size: 10.5px; line-height: 1.38; min-height: 1.45em; }
 .themeCard.active .themeBtn { border-color: #4cc9ff; background: linear-gradient(145deg, #193a50, #1b263b); box-shadow: 0 0 0 1px #4cc9ff30, 0 5px 16px #0006; }
 .themeCard.active .themeBtn b { color: #98e4ff; }

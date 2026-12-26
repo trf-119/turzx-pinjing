@@ -827,7 +827,7 @@ async function initLayouts() {
   const list = themeCatalog;
   list.forEach((l) => {
     const isActive = activePresetTheme() === l.id;
-    const apply = el("button", { class: "themeBtn", title: "包含屏幕：" + l.screens.join("、"), onclick: async () => {
+    const apply = el("button", { class: "themeBtn", title: l.name + "\n" + (l.description || "") + "\n包含屏幕：" + l.screens.join("、"), onclick: async () => {
       await applyPresetTheme(l.id);
     } }, el("b", {}, l.name), el("small", {}, `${l.screens.length} 个屏幕`));
     const actions = [];
@@ -1041,7 +1041,7 @@ function populateNeteaseTargets() {
   select.replaceChildren(el("option", { value: "" }, "自动选择当前主题的音乐屏"));
   cfg.screens.forEach((s) => {
     if (!s.enabled || s.kind === "device_video") return;
-    if (s.theme_role !== "music" && !/(音乐|舞台|声波|回响|电台|音轨|旋律)/.test(s.name || "")) return;
+    if (!isMusicScreen(s)) return;
     select.append(el("option", { value: s.preset_id || "" }, s.name || "音乐屏"));
   });
   select.value = [...select.options].some((o) => o.value === wanted) ? wanted : "";

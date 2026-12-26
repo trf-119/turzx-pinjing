@@ -1340,9 +1340,24 @@ class Engine:
             return None
         screens = self.cfg.get("screens", [])
         def find(words, role=None):
-            for i, s in enumerate(screens):
-                if not s.get("enabled", True) or s.get("kind") == "device_video": continue
-                if (role and s.get("theme_role") == role) or any(k in (s.get("name") or "") for k in words): return i
+            enabled = [(i, s) for i, s in enumerate(screens)
+                       if s.get("enabled", True) and s.get("kind") != "device_video"]
+            # 先按明确的音乐角色/音乐触发标记选择。名称只能作为旧配置的兜底，
+            # 否则“舞台中心”“天气舞台”等普通主题屏会抢先于真正的音乐屏。
+            if role:
+                for i, s in enabled:
+                    if s.get("auto_on_music") is False:
+                        continue
+                    if s.get("theme_role") == role or s.get("auto_on_music") is True:
+                        return i
+            for i, s in enabled:
+                if s.get("auto_on_music") is False:
+                    continue
+                explicit_other_role = s.get("theme_role") not in (None, "", "music")
+                if explicit_other_role or s.get("auto_on_game"):
+                    continue
+                if any(k in (s.get("name") or "") for k in words):
+                    return i
             return None
         # 游戏联动由 _update_game_auto 独立处理；这里只判断真实音乐播放并选择当前音乐屏。
         ms = self.music.snapshot()
