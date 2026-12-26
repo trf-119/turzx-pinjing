@@ -1079,11 +1079,18 @@ function bindSettings() {
   bind("#neteaseAuto", "netease_auto_enabled");
   populateNeteaseTargets();
   bind("#neteaseAutoScreen", "netease_auto_screen");
+  bind("#lyricSyncOffset", "lyric_sync_offset_ms", Number, "input");
   syncSettingsControls();
   $("#brightness").addEventListener("input", syncSettingsControls);
   $("#sceneAuto").addEventListener("change", syncSettingsControls);
   $("#neteaseAuto").addEventListener("change", syncSettingsControls);
   $("#carousel").addEventListener("change", syncSettingsControls);
+  $("#lyricSyncOffset").addEventListener("input", syncSettingsControls);
+  $("#lyricSyncReset").addEventListener("click", () => {
+    cfg.settings.lyric_sync_offset_ms = 0;
+    syncSettingsControls();
+    save(true);
+  });
   $("#orientation").addEventListener("change", async (e) => {
     const previous = cfg.settings.orientation, next = e.target.value;
     if (next === previous) return;
@@ -1120,6 +1127,9 @@ function syncSettingsControls() {
   $("#gameAutoScreen").disabled = !st.scene_auto_enabled;
   $("#neteaseAutoScreen").disabled = !st.netease_auto_enabled;
   $("#brightnessVal").textContent = `${st.brightness}%`;
+  const lyricOffset = Math.max(-2000, Math.min(2000, Number(st.lyric_sync_offset_ms) || 0));
+  if ($("#lyricSyncOffset")) $("#lyricSyncOffset").value = lyricOffset;
+  if ($("#lyricSyncVal")) $("#lyricSyncVal").textContent = lyricOffset > 0 ? `提前 ${lyricOffset} ms` : lyricOffset < 0 ? `延后 ${Math.abs(lyricOffset)} ms` : "0 ms";
   const carouselSwitch = $("#carousel")?.closest(".quickSwitch");
   if (carouselSwitch) { carouselSwitch.classList.toggle("on", !!st.carousel); carouselSwitch.querySelector("i").textContent = st.carousel ? "已开启" : "已暂停"; }
   const enabledTriggers = Number(!!st.scene_auto_enabled) + Number(!!st.netease_auto_enabled);

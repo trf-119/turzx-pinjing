@@ -538,6 +538,12 @@ footer b { color: #8ab4f8; }
 .triggerTarget { display: flex !important; flex-direction: column; gap: 4px; margin: 8px 0 0 !important; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.07); color: #a1a1a6; font-size: 10.5px; }
 .triggerTarget select { width: 100%; margin: 0; padding: 7px 9px; border-radius: 10px; background: rgba(0,0,0,.28); color: #f5f5f7; font-size: 11px; }
 .triggerTarget select:disabled { opacity: .42; cursor: not-allowed; }
+.lyricCalibration { margin-top: 9px; padding: 10px; border: 1px solid rgba(100,210,255,.18); border-radius: 14px; background: linear-gradient(145deg, rgba(10,132,255,.075), rgba(191,90,242,.045)); }
+.lyricCalibrationHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #b8c7df; font-size: 11px; }
+.lyricCalibrationHead b { color: #7fd8ff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lyricCalibrationHead button { width: auto; height: 24px; margin: 0; padding: 0 9px; border-radius: 8px; font-size: 10px; }
+.lyricCalibration input[type="range"] { width: 100%; margin: 9px 0 5px; accent-color: #64d2ff; }
+.lyricCalibration small { display: block; color: #7f91ad; font-size: 9.5px; line-height: 1.5; }
 
 /* ============================================================
    工作台信息架构重构：状态顶栏 / 工作区侧栏 / 全局控制与上下文属性

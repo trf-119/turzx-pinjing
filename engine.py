@@ -1164,6 +1164,7 @@ class Engine:
     def __init__(self):
         self.cfg = load_config()
         self.sensors = Sensors(self.cfg["settings"].get("lhm_url", "http://127.0.0.1:8085/data.json"))
+        self.sensors.media.set_sync_offset(self.cfg["settings"].get("lyric_sync_offset_ms", 0))
         self.weather = Weather(self.cfg["settings"]["city"])
         self.music = MusicAnalyzer()
         self.music.start()
@@ -1218,6 +1219,7 @@ class Engine:
         normalize_orientation_layouts(cfg)
         save_config(cfg)
         self.cfg = cfg
+        self.sensors.media.set_sync_offset(cfg["settings"].get("lyric_sync_offset_ms", 0))
         current_theme = active_theme_id(cfg)
         if current_theme and current_theme != previous_theme:
             # 应用或删除主题后立即从该主题主屏开始，并清除上一主题的临时场景返回点。

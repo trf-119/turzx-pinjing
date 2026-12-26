@@ -101,7 +101,13 @@
         <div class="playground foldBody"><div class="triggerSettings">
           <section class="triggerCard"><label class="triggerSwitch"><input id="neteaseAuto" type="checkbox"><span><b>音乐触发</b><small>检测到音乐播放时自动显示，暂停或退出后恢复原屏</small></span></label><label class="triggerTarget">触发屏幕<select id="neteaseAutoScreen"></select></label></section>
           <section class="triggerCard"><label class="triggerSwitch"><input id="sceneAuto" type="checkbox"><span><b>游戏触发</b><small>检测到游戏运行时自动显示，停止游戏后恢复原屏</small></span></label><label class="triggerTarget">触发屏幕<select id="gameAutoScreen"></select></label></section>
-        </div></div>
+        </div>
+        <div class="lyricCalibration">
+          <div class="lyricCalibrationHead"><span>歌词同步校准 <b id="lyricSyncVal">0 ms</b></span><button id="lyricSyncReset" type="button">归零</button></div>
+          <input id="lyricSyncOffset" type="range" min="-2000" max="2000" step="50" value="0">
+          <small>歌词比声音慢时向右调“提前”；歌词比声音快时向左调“延后”。修改即时生效并自动保存。</small>
+        </div>
+        </div>
       </details>
       <details class="sideFold"><summary><span><b>设备与数据源</b><small>串口、转场、天气与监控提供程序</small></span></summary><div class="foldBody">
         <label>屏幕切换效果<select id="transition"><option value="fade">淡入淡出（渐暗再渐亮）</option><option value="wipe_right">向右擦除</option><option value="wipe_left">向左擦除</option><option value="wipe_down">向下擦除</option><option value="wipe_up">向上擦除</option><option value="center">从中心向两侧展开</option><option value="iris">椭圆形光圈展开</option><option value="diagonal">斜向揭示</option><option value="random">随机动画</option><option value="none">立即切换</option></select></label>

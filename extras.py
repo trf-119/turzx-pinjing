@@ -199,7 +199,16 @@ class MediaInfo:
         self._checkpoint_path = os.path.join(os.path.dirname(lyrics_cache), "media-checkpoint.json") if lyrics_cache else ""
         self._checkpoint = self._load_checkpoint()
         self._checkpoint_saved_at = 0.0
+        self._sync_offset = 0.0
         threading.Thread(target=self._loop, name="media-info", daemon=True).start()
+
+    def set_sync_offset(self, milliseconds):
+        """正数让歌词提前（校正偏慢），负数让歌词延后（校正偏早）。"""
+        try:
+            value = max(-2000.0, min(2000.0, float(milliseconds or 0))) / 1000.0
+        except (TypeError, ValueError):
+            value = 0.0
+        self._sync_offset = value
 
     @staticmethod
     def _empty():
@@ -423,6 +432,7 @@ class MediaInfo:
             # 像素进度线包含整像素量化与客户端重绘延迟，保留 0.25 s 补偿；后台
             # 隐藏模式使用连续单调时钟，不再叠加这 0.25 s，否则换句会稳定偏慢。
             lyric_delay = LYRIC_DISPLAY_DELAY if self._visual_anchored else LYRIC_ESTIMATED_DELAY
+            lyric_delay -= self._sync_offset
             values.update(self.lyrics.snapshot(max(0.0, position - lyric_delay)))
             values["_album_artwork"] = self.lyrics.resolved_artwork()
         else:
