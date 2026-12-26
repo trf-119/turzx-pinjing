@@ -303,7 +303,7 @@ class MediaInfo:
                     visual = self._progress_probe.fraction()
                     rows = [{"app": "cloudmusic.exe", "title": title_fallback, "artist": artist_fallback,
                              "album": "", "status": "Playing" if self._progress_probe.window_playing() else "Paused",
-                             "position": 0, "duration": 0}]
+                             "position": None, "duration": 0, "estimated": True}]
         translated = {"Playing": "播放中", "Paused": "已暂停", "Stopped": "已停止", "Closed": "未播放",
                       "Opening": "正在打开", "Buffering": "缓冲中", "Changing": "正在切换"}
         values = self._empty()
@@ -315,7 +315,8 @@ class MediaInfo:
             album = str(row.get("album") or "").strip()
             status_raw = str(row.get("status") or "")
             duration = max(0.0, float(row.get("duration") or 0.0))
-            reported = max(0.0, float(row.get("position") or 0.0))
+            estimated_timeline = row.get("estimated") is True or row.get("position") is None
+            reported = None if estimated_timeline else max(0.0, float(row.get("position") or 0.0))
             # 专辑名在最小化时会短暂从 SMTC 消失；时间轴身份只绑定歌曲与歌手，
             # 否则专辑字段抖动会把已推进到中段的位置误重置为 SMTC 的固定 0。
             position = self._effective_position((title, artist), reported, duration, status_raw == "Playing")
@@ -407,10 +408,10 @@ class MediaInfo:
                     self._visual_key, self._visual_duration, self._visual_playing = key, duration, playing
                     self._timeline_key = key
                     self._timeline_position = position
-                    self._timeline_reported = reported
+                    self._timeline_reported = 0.0 if reported is None else reported
                     self._timeline_wall = now
                     self._timeline_playing = playing
-                if self._visual_anchored and duration > 0:
+                if duration > 0 and (self._visual_anchored or estimated_timeline):
                     self._save_checkpoint(title, artist, album, duration, position, playing_now)
             progress = round(min(100.0, position / duration * 100.0), 1) if duration > 0 else 0.0
             values.update(media_title=title, media_artist=artist, media_album=album,
@@ -433,6 +434,22 @@ class MediaInfo:
 
     def _effective_position(self, key, reported, duration, playing):
         now = time.monotonic()
+        if reported is None:
+            # 网易云隐藏到后台/迷你歌词后 SMTC 与 PrintWindow 都不可用。沿用
+            # 最小化前最后观测到的真实时间轴，并按单调时钟继续推进。
+            if key != self._timeline_key:
+                self._timeline_key = key
+                self._timeline_position = 0.0
+                self._timeline_reported = 0.0
+                self._timeline_wall = now
+            else:
+                dt = max(0.0, min(5.0, now - self._timeline_wall))
+                if self._timeline_playing:
+                    self._timeline_position += dt
+                self._timeline_wall = now
+            self._timeline_playing = playing
+            position = self._timeline_position
+            return min(position, duration) if duration > 0 else position
         if key != self._timeline_key:
             self._timeline_key = key
             self._timeline_position = reported

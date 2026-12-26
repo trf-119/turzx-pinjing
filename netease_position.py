@@ -82,21 +82,28 @@ class NetEaseProgressProbe:
         def callback(hwnd, _):
             pid = wintypes.DWORD()
             u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-            if pid.value in pids and u.IsWindowVisible(hwnd):
-                rect = wintypes.RECT()
-                u.GetWindowRect(hwnd, ctypes.byref(rect))
-                w, h = rect.right - rect.left, rect.bottom - rect.top
-                if w >= 600 and h >= 400:
-                    candidates.append((w * h, hwnd))
-                elif u.IsIconic(hwnd):
-                    # 最小化到任务栏时 GetWindowRect 会变成 -32000 的小矩形，但窗口仍可
-                    # 提供“歌曲 - 歌手”标题；进度线需等窗口恢复后再重新绑定。
-                    length = u.GetWindowTextLengthW(hwnd)
-                    if length > 2:
-                        buf = ctypes.create_unicode_buffer(length + 2)
-                        u.GetWindowTextW(hwnd, buf, length + 2)
-                        if " - " in buf.value:
-                            candidates.append((10_000_000 + length, hwnd))
+            if pid.value not in pids:
+                return True
+            length = u.GetWindowTextLengthW(hwnd)
+            title = ""
+            if length > 0:
+                buf = ctypes.create_unicode_buffer(length + 2)
+                u.GetWindowTextW(hwnd, buf, length + 2)
+                title = buf.value.strip()
+            rect = wintypes.RECT()
+            u.GetWindowRect(hwnd, ctypes.byref(rect))
+            w, h = rect.right - rect.left, rect.bottom - rect.top
+            cls = ctypes.create_unicode_buffer(96)
+            u.GetClassNameW(hwnd, cls, 96)
+            visible = bool(u.IsWindowVisible(hwnd))
+            track_title = " - " in title
+            # 缩到托盘/桌面歌词后主窗会隐藏，IsWindowVisible=False，但
+            # OrpheusBrowserHost 仍保留“歌曲 - 歌手”标题；icon/MiniPlayer
+            # 这类辅助窗不能替代主窗的稳定身份。
+            if w >= 600 and h >= 400 and (track_title or cls.value == "OrpheusBrowserHost"):
+                candidates.append((w * h + (1 << 61 if visible else 0), hwnd))
+            elif (u.IsIconic(hwnd) or cls.value.lower() == "icon") and track_title:
+                candidates.append((10_000 + length, hwnd))
             return True
 
         u.EnumWindows(callback, 0)
@@ -160,9 +167,15 @@ class NetEaseProgressProbe:
         """返回 0..1；窗口被最小化、关闭或无法读取时返回 None。"""
         with self._lock:
             try:
-                if not self._hwnd or not u.IsWindow(self._hwnd) or not u.IsWindowVisible(self._hwnd):
+                if not self._hwnd or not u.IsWindow(self._hwnd):
                     self._hwnd = self._find_window()
                 if not self._hwnd:
+                    return None
+                # 隐藏到托盘或最小化后 PrintWindow 只会得到全黑画面；保留上次
+                # 真实封面特征，由歌曲窗口标题与时间轴检查点继续维持显示。
+                if not u.IsWindowVisible(self._hwnd) or u.IsIconic(self._hwnd):
+                    self._reading = False
+                    self._fresh = False
                     return None
                 image = self._capture(self._hwnd)
                 value = self._fraction(image)
@@ -205,7 +218,7 @@ class NetEaseProgressProbe:
         """当前网易云主窗口标题；客户端重启后 HWND 失效会重新枚举并绑定。"""
         with self._lock:
             try:
-                if not self._hwnd or not u.IsWindow(self._hwnd) or not u.IsWindowVisible(self._hwnd):
+                if not self._hwnd or not u.IsWindow(self._hwnd):
                     self._hwnd = self._find_window()
                 if not self._hwnd:
                     return ""
