@@ -18,8 +18,8 @@
 
 前往本仓库的 [Releases](../../releases/latest) 下载：
 
-- `TURZX 屏境 安装程序 1.0.0.exe`：Windows x64 中文安装程序
-- `TURZX 屏境 1.0.0 源码.zip`：对应版本源码
+- `TURZX.1.0.0.exe`：Windows x64 中文安装程序
+- `TURZX.1.0.0.zip`：对应版本源码
 - `SHA256SUMS.txt`：发布文件校验值
 
 运行安装程序并按向导完成安装。程序未进行商业代码签名，Windows SmartScreen 可能显示未知发布者提示。安装后浏览器会打开本地编辑器 `http://127.0.0.1:8777`，系统托盘会显示 TURZX 屏境图标。
