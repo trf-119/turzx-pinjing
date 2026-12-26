@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TURZX 屏境 · 作者 Niku</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-workspace="screens">
+<header>
+  <div class="brand">TURZX <b>屏境</b></div>
+  <div id="conn" class="pill">…</div>
+  <span class="headerContext">本地屏幕设计工作台</span>
+  <span class="grow"></span>
+  <div class="historyTools"><button id="undoBtn" type="button" title="撤销（Ctrl+Z）" disabled>↶</button><button id="redoBtn" type="button" title="重做（Ctrl+Y）" disabled>↷</button></div>
+  <div class="transport"><button id="prevScreen" title="上一屏（同步到副屏）">◀</button><button id="nextScreen" title="下一屏（同步到副屏）">▶</button></div>
+  <span id="saveState" class="muted"></span>
+</header>
+
+<div id="abBanner" class="banner" hidden>
+  <b>未检测到 MSI Afterburner。</b>如需 CPU 温度、完整 GPU 数据和游戏 FPS，
+  请安装 <a href="https://www.msi.com/Landing/afterburner/graphics-cards" target="_blank">MSI Afterburner</a>
+  （安装时同时勾选 <i>RivaTuner Statistics Server</i>），保持两者运行并设置为随 Windows 启动。
+  <button id="abDismiss">我知道了</button>
+</div>
+<main>
+  <aside id="left">
+    <div class="tabs">
+      <button data-tab="screens" class="active">屏幕</button>
+      <button data-tab="skins">皮肤</button>
+      <button data-tab="media">媒体</button>
+      <button data-tab="settings">设置</button>
+    </div>
+
+    <section id="tab-screens" class="tab active">
+      <div class="sectionIntro"><b>当前主题屏幕</b><small>选择、排序与固定显示</small></div>
+      <ul id="screenList" class="list"></ul>
+      <div class="screenActions">
+        <button id="addScreen">+ 新建</button>
+        <button id="dupScreen">复制</button>
+        <button id="delScreen" class="danger">删除</button>
+        <button id="upScreen">↑</button>
+        <button id="downScreen">↓</button>
+        <button id="pinScreen">立即显示</button>
+      </div>
+      <details class="sideFold">
+        <summary><span><b>预设主题</b><small>切换整套设计 · 管理自定义主题</small></span><i>18 套风格</i></summary>
+        <div id="addLayout" class="grid2 foldBody"></div>
+      </details>
+      <details class="sideFold">
+        <summary><span><b>添加控件</b><small>向当前屏幕加入数据或装饰</small></span></summary>
+        <div id="addWidget" class="grid2 foldBody"></div>
+      </details>
+      <div class="sectionIntro layerIntro"><b>图层</b><small>上层优先显示</small></div>
+      <ul id="layerList" class="list small layerList"></ul>
+    </section>
+
+    <section id="tab-skins" class="tab">
+      <div class="skinCurrentCard">
+        <div><small>正在使用</small><b id="skinCurrentName">—</b><span id="skinCurrentMeta">—</span></div>
+        <div id="skinSwatches" class="skinSwatches"></div>
+      </div>
+      <div class="sectionIntro"><b>外观编辑</b><small>修改后实时写入当前皮肤</small></div>
+      <div id="skinColors"></div>
+      <div class="skinActions">
+        <button id="newSkin">＋ 另存为通用皮肤</button>
+        <button id="renameSkin">重命名</button>
+        <button id="delSkin" class="danger">删除</button>
+      </div>
+      <p class="muted skinHelp">主题专用皮肤随主题自动启用；“另存为通用皮肤”后会立即应用，并可在其它主题中复用。控件颜色可使用 <code>$accent</code>、<code>$text</code> 等变量。</p>
+      <details class="sideFold skinLibrary" open>
+        <summary><span><b>我的皮肤库</b><small>可跨主题复用的普通与自建配色</small></span><i id="skinLibraryCount"></i></summary>
+        <div id="skinGallery" class="foldBody"></div>
+      </details>
+    </section>
+
+    <section id="tab-media" class="tab">
+      <div class="sideCard heroUpload"><div class="sectionIntro"><b>媒体库</b><small>图片、GIF 与视频素材</small></div>
+      <label class="upload">上传图片、GIF 或视频<input id="upload" type="file" multiple accept="image/*,video/*"></label>
+      <p id="ffmpegWarn" class="warn" hidden>未找到 ffmpeg：视频将无法播放。</p>
+      <ul id="mediaList" class="list mediaList"></ul></div>
+      <div class="sideCard"><div class="sectionIntro"><b>动态壁纸</b><small>由副屏存储卡硬件播放</small></div>
+      <p class="muted wpHelp">从副屏存储卡选择兼容视频，硬件全屏循环播放；停止后恢复监控轮播。导入新视频需要 ffmpeg。</p>
+      <div class="row wpActions"><label class="upload uploadSmall">导入视频并设为壁纸<input id="wallpaperUpload" type="file" accept="video/*"></label><button id="wallpaperStop">停止壁纸 · 恢复监控</button></div>
+      <p id="wallpaperState" class="muted">正在读取壁纸状态…</p>
+      <div id="wallpaperList" class="list"></div></div>
+      <details class="sideFold"><summary><span><b>屏幕内存</b><small>查看副屏内部存储与兼容视频</small></span><button id="refreshDevice" title="刷新">↻</button></summary><div class="foldBody">
+      <div id="deviceInfo" class="muted">—</div>
+      <p class="muted">提示：视频和 GIF 放在较小区域会流畅得多。副屏传输速度约为 700 KB/s，
+        因此全屏视频通常只有 1–2 帧/秒。</p></div></details>
+    </section>
+
+    <section id="tab-settings" class="tab">
+      <div class="sideCard">
+        <div class="sectionIntro"><b>启动与电源</b><small>Windows 启动行为</small></div>
+        <label class="check"><input id="autostart" type="checkbox"> 随 Windows 启动</label>
+        <label class="check"><input id="bootScreen" type="checkbox"> 登录前点亮屏幕（Windows 启动期间）</label>
+      </div>
+      <details class="sideFold triggerFold" open>
+        <summary><span><b>自动触发</b><small>音乐与游戏场景自动切屏</small></span><i id="triggerSummary">已开启</i></summary>
+        <div class="playground foldBody"><div class="triggerSettings">
+          <section class="triggerCard"><label class="triggerSwitch"><input id="neteaseAuto" type="checkbox"><span><b>音乐触发</b><small>检测到音乐播放时自动显示，暂停或退出后恢复原屏</small></span></label><label class="triggerTarget">触发屏幕<select id="neteaseAutoScreen"></select></label></section>
+          <section class="triggerCard"><label class="triggerSwitch"><input id="sceneAuto" type="checkbox"><span><b>游戏触发</b><small>检测到游戏运行时自动显示，停止游戏后恢复原屏</small></span></label><label class="triggerTarget">触发屏幕<select id="gameAutoScreen"></select></label></section>
+        </div></div>
+      </details>
+      <details class="sideFold"><summary><span><b>设备与数据源</b><small>串口、转场、天气与监控提供程序</small></span></summary><div class="foldBody">
+        <label>屏幕切换效果<select id="transition"><option value="fade">淡入淡出（渐暗再渐亮）</option><option value="wipe_right">向右擦除</option><option value="wipe_left">向左擦除</option><option value="wipe_down">向下擦除</option><option value="wipe_up">向上擦除</option><option value="center">从中心向两侧展开</option><option value="iris">椭圆形光圈展开</option><option value="diagonal">斜向揭示</option><option value="random">随机动画</option><option value="none">立即切换</option></select></label>
+        <label>串口 <small>留空自动检测</small><input id="port" placeholder="例如 COM3"></label>
+        <label>ffmpeg 路径 <small>留空自动查找</small><input id="ffmpeg"></label>
+        <label>LibreHardwareMonitor<input id="lhm" placeholder="http://127.0.0.1:8085/data.json"></label>
+        <h4>运行状态</h4><div id="sources" class="muted sourceList"></div>
+      </div></details>
+      <details class="sideFold"><summary><span><b>配置备份</b><small>导出或恢复主题、布局与设置</small></span></summary><div class="playground backupBox foldBody">
+        <p class="muted backupHelp">备份主题、皮肤、自建屏幕、控件布局和设置。导出文件不包含上传的视频/字体；导入前会自动备份当前配置，并保留本机串口、ffmpeg、温度源和开机启动设置。</p>
+        <div class="row backupActions"><button id="exportConfig">导出配置备份</button><label class="upload uploadSmall">导入并恢复配置<input id="importConfig" type="file" accept=".json,application/json"></label></div>
+        <p id="backupState" class="muted">可随时导出备份；跨电脑恢复时请确认新电脑已配置硬件数据源。</p>
+      </div></details>
+      <details class="sideFold"><summary><span><b>可用数据项</b><small>搜索变量，点击复制或插入当前文本</small></span></summary><div class="foldBody catalogWrap"><input id="catalogSearch" class="catalogSearch" type="search" placeholder="搜索变量名或中文含义…" autocomplete="off"><table id="catalog" class="catalog"></table></div></details>
+    </section>
+  </aside>
+
+  <section id="center">
+    <div class="toolbar">
+      <span id="screenTitle"></span>
+      <span id="selectionCrumb" class="selectionCrumb">屏幕设置</span>
+      <span class="grow"></span>
+      <label><input id="showGrid" type="checkbox"> 网格</label>
+      <label><input id="liveView" type="checkbox"> 查看副屏实时画面</label>
+    </div>
+    <div id="stageWrap">
+      <div id="stageHolder">
+        <div id="stage">
+          <img id="preview" alt="">
+          <div id="overlay"></div>
+        </div>
+      </div>
+    </div>
+    <p class="muted hint">拖动可移动控件，拖动右下角可调整大小。方向键每次移动 1 px（按住 Shift 为 10 px），
+      Delete 删除，Ctrl+D 复制，Ctrl+Z 撤销，Ctrl+Y 重做。</p>
+  </section>
+
+  <aside id="right">
+    <details id="quickPanel" class="quickPanel" open>
+      <summary class="inspectorHead"><h3>全局控制</h3><span>亮度 · 方向 · 天气 · 轮播</span></summary>
+      <div class="quickPanelBody">
+      <label class="quickField"><span>副屏亮度 <b id="brightnessVal"></b></span><input id="brightness" type="range" min="0" max="100"></label>
+      <div class="quickGrid">
+        <label><span>屏幕方向</span><select id="orientation">
+          <option value="landscape">横屏</option><option value="landscape_flipped">横屏（倒置）</option>
+          <option value="portrait">竖屏</option><option value="portrait_flipped">竖屏（倒置）</option></select></label>
+        <div class="quickReadonly"><span>当前主题</span><b id="currentThemeName">—</b></div>
+      </div>
+      <div class="quickGrid">
+        <label><span>天气城市</span><input id="city" placeholder="例如成都"></label>
+        <label class="quickSwitch"><span>自动轮播</span><span><input id="carousel" type="checkbox"><i>开启</i></span></label>
+      </div>
+      </div>
+    </details>
+    <section class="inspectorHead propertyHead"><h3 id="propTitle">属性</h3><span id="propKind">当前选择</span></section>
+    <div id="props"></div>
+  </aside>
+</main>
+<footer><span id="appVersion">TURZX 屏境</span> · 作者 <b>Niku</b></footer>
+
+<datalist id="skinVars"></datalist>
+<div id="copyScreenModal" class="eggModal copyScreenModal" hidden role="dialog" aria-modal="true" aria-label="复制屏幕到自定义主题">
+  <div class="eggDialog copyScreenDialog">
+    <button id="copyScreenClose" class="eggClose" aria-label="关闭复制屏幕">✕</button>
+    <b id="copyScreenTitle">复制屏幕到自定义主题</b>
+    <p class="muted">勾选任意其他主题或自建屏幕。复制会保留完整布局、控件、背景与动态效果，并套用自定义主题的皮肤。</p>
+    <div class="copyScreenTools"><button id="copyScreenAll" type="button">全选</button><button id="copyScreenClear" type="button">清空</button><span id="copyScreenCount" class="muted"></span></div>
+    <div id="copyScreenList" class="copyScreenList"></div>
+    <div class="row copyScreenActions"><button id="copyScreenCancel" type="button">取消</button><button id="copyScreenConfirm" type="button" class="primary">复制所选屏幕</button></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
