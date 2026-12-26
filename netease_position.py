@@ -138,29 +138,38 @@ class NetEaseProgressProbe:
 
     @staticmethod
     def _fraction(image):
-        """寻找底部唯一一条“左侧渐变、右侧纯色”的播放进度线，返回已播放像素占比。"""
+        """寻找底部左侧渐变进度线，按真实轨道内部宽度返回已播放比例。"""
         if image is None:
             return None
         h, w, _ = image.shape
-        # 网易云 3.x 把播放条固定绘制在窗口底部约 83 px 处（752 px 高窗口实测 y=669–671）。
-        # 只检查这一条狭窄区域，避免把底栏图标、歌词下划线或切歌过渡亮条当成进度。
-        # 每行以最右 12 px 的底色为基线；真正的进度线是从最左端 x=0 开始的连续亮色段。
-        # 歌词区的字、拖动圆点或装饰点可能是孤立亮段，但它们不会从 x=0 连续铺开。
+        # 网易云 3.x 的进度线位于底栏顶部（752 px 捕获约为 y=h-83；高 DPI
+        # PrintWindow 的 2576×1408 捕获约为 y=h-90）。只扫描这条窄带，避免把
+        # 歌词下划线、按钮或切歌过渡亮条当成进度。
         best = None
         for y in range(max(0, h - 98), max(0, h - 68)):
             row = image[y].astype(np.int16)
-            base = np.median(row[-12:], axis=0)
-            dist = np.abs(row - base).sum(axis=1)
-            mask = dist > 10
+            # PrintWindow 两侧会包含透明黑边；先定位该行真正绘制的轨道内部。
+            painted = np.flatnonzero(row.max(axis=1) > 5)
+            if len(painted) < max(80, w // 2):
+                continue
+            left, right = int(painted[0]), int(painted[-1])
+            track_width = right - left + 1
+            interior = row[left:right + 1]
+            # 以轨道右侧未填充区为底色，不使用可能落在圆角透明边的最后几像素。
+            tail = max(12, min(track_width // 4, 160))
+            base = np.median(interior[-tail:], axis=0)
+            mask = np.abs(interior - base).sum(axis=1) > 10
             if not mask[0]:
                 continue
-            # 第一段从左侧起点连续延伸的亮色区间就是已播放部分。
+            # 从轨道左端开始的连续亮色段就是已播放部分；右端其余部分接近底色。
             off = np.flatnonzero(~mask)
-            end = int(off[0] - 1) if len(off) else w - 1
-            if end < 2:
+            end = int(off[0] - 1) if len(off) else track_width - 1
+            run = end + 1
+            # 透明黑边或边框亮线最多只有十余像素，真正进度至少占轨道 0.4%。
+            if run < max(3, track_width // 250):
                 continue
-            if best is None or end > best[0]:
-                best = (end, (end + 1) / float(w))
+            if best is None or run > best[0]:
+                best = (run, run / float(track_width))
         return best[1] if best else None
 
     def fraction(self):
