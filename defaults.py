@@ -71,6 +71,7 @@ CONFIG = {
                  "lyrics_translation_rev": 0, "auto_triggers_rev": 0, "game_temp_graph_rev": 0, "text_overlap_rev": 0,
                  "value_viz_rev": 0, "fps_game_only_rev": 0, "media_music_only_rev": 0, "instrument_refresh_rev": 0,
                  "slow_wide_progress_rev": 0,
+                 "active_theme_id": "",
                  "autostart": False,
                  "lhm_url": "http://127.0.0.1:8085/data.json"},
     "skins": SKINS,

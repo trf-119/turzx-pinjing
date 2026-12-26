@@ -367,6 +367,8 @@ class Handler(BaseHTTPRequestHandler):
                             result = theme_ops.copy_screens(engine.cfg, payload.get("id", ""), payload.get("screens", []))
                     cfg = result.pop("config")
                     engine.update_config(cfg)
+                    if isinstance(result.get("index"), int):
+                        engine.goto(result["index"])
                     return self._send({"ok": True, "config": engine.cfg, **result})
                 except theme_ops.ThemeError as e:
                     return self._send({"error": str(e)}, code=e.status)

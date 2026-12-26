@@ -1132,6 +1132,34 @@ def changed_spans(old, new, threshold=CHANGE_THRESHOLD, max_gap=SPAN_MERGE_GAP):
     return spans
 
 
+def active_theme_id(cfg):
+    """返回可用的当前主题；旧配置只有皮肤时按主题专属皮肤反查。"""
+    settings = cfg.get("settings", {})
+    selected = str(settings.get("active_theme_id") or "")
+    custom = cfg.get("custom_themes", {})
+    if selected in themes.PRESET_THEMES or selected in custom:
+        return selected
+    skin = settings.get("skin")
+    return next((tid for tid, meta in themes.PRESET_THEMES.items() if meta.get("skin") == skin), "")
+
+
+def preferred_start_index(cfg):
+    """启动时恢复当前主题的主屏；没有归属时再回退到第一张可轮播屏。"""
+    screens = cfg.get("screens", [])
+    owner = active_theme_id(cfg)
+    enabled = [(i, s) for i, s in enumerate(screens)
+               if s.get("enabled", True) and s.get("kind") != "device_video"]
+    if owner:
+        owned = [(i, s) for i, s in enabled if s.get("theme_id") == owner]
+        regular = [(i, s) for i, s in owned if not s.get("auto_on_music") and not s.get("auto_on_game")]
+        if regular:
+            return regular[0][0]
+        if owned:
+            return owned[0][0]
+    regular = [(i, s) for i, s in enabled if not s.get("auto_on_music") and not s.get("auto_on_game")]
+    return regular[0][0] if regular else (enabled[0][0] if enabled else 0)
+
+
 class Engine:
     def __init__(self):
         self.cfg = load_config()
@@ -1145,7 +1173,7 @@ class Engine:
         self.preview_lock = threading.Lock()
         self.status = {"connected": False, "screen_id": "", "message": "正在启动…", "fps": 0, "current": 0,
                        "game_auto": False}
-        self.current = 0
+        self.current = preferred_start_index(self.cfg)
         self.screen_started = time.time()
         self.pinned = None          # índice fixado manualmente (pausa o carrossel)
         self._game_auto_active = False
@@ -1173,6 +1201,7 @@ class Engine:
     # ------------------------------------------------------------- configuração
 
     def update_config(self, cfg):
+        previous_theme = active_theme_id(self.cfg)
         remember_theme_deletions(self.cfg, cfg)
         remove_obsolete_widgets(cfg)
         migrate_lyric_widgets(cfg)
@@ -1189,6 +1218,16 @@ class Engine:
         normalize_orientation_layouts(cfg)
         save_config(cfg)
         self.cfg = cfg
+        current_theme = active_theme_id(cfg)
+        if current_theme and current_theme != previous_theme:
+            # 应用或删除主题后立即从该主题主屏开始，并清除上一主题的临时场景返回点。
+            self.current = preferred_start_index(cfg)
+            self.screen_started = time.time()
+            self.pinned = None
+            self._scene_target = None
+            self._scene_return = None
+            self._game_auto_active = False
+            self._game_auto_return = None
         self.weather.set_city(cfg["settings"]["city"])
         self._force_full = True
         self._brightness_sent = None
