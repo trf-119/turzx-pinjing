@@ -544,6 +544,11 @@ footer b { color: #8ab4f8; }
 .lyricCalibrationHead button { width: auto; height: 24px; margin: 0; padding: 0 9px; border-radius: 8px; font-size: 10px; }
 .lyricCalibration input[type="range"] { width: 100%; margin: 9px 0 5px; accent-color: #64d2ff; }
 .lyricCalibration small { display: block; color: #7f91ad; font-size: 9.5px; line-height: 1.5; }
+.hourlyChimeSetting { display: flex !important; align-items: center; gap: 10px; margin: 9px 0 0 !important; padding: 10px; border: 1px solid rgba(255,183,78,.2); border-radius: 14px; background: linear-gradient(145deg, rgba(245,166,35,.085), rgba(255,183,78,.035)); cursor: default; }
+.hourlyChimeSetting > span { min-width: 0; flex: 1; }
+.hourlyChimeSetting b { display: block; color: #f3e4c9; font-size: 11.5px; font-weight: 600; }
+.hourlyChimeSetting small { display: block; margin-top: 3px; color: #9a8d78; font-size: 9.5px; line-height: 1.45; }
+.hourlyChimeSetting select { width: 132px; margin: 0; padding: 7px 8px; border-radius: 10px; background: rgba(0,0,0,.28); color: #f5ead7; font-size: 10.5px; }
 
 /* ============================================================
    工作台信息架构重构：状态顶栏 / 工作区侧栏 / 全局控制与上下文属性

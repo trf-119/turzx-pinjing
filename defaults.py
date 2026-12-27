@@ -74,6 +74,7 @@ CONFIG = {
                  "active_theme_id": "",
                  "lyric_sync_offset_ms": 0,
                  "trigger_scene_screens_rev": 0,
+                 "hourly_chime": "global",
                  "autostart": False,
                  "lhm_url": "http://127.0.0.1:8085/data.json"},
     "skins": SKINS,

@@ -1080,6 +1080,7 @@ function bindSettings() {
   populateNeteaseTargets();
   bind("#neteaseAutoScreen", "netease_auto_screen");
   bind("#lyricSyncOffset", "lyric_sync_offset_ms", Number, "input");
+  bind("#hourlyChime", "hourly_chime");
   syncSettingsControls();
   $("#brightness").addEventListener("input", syncSettingsControls);
   $("#sceneAuto").addEventListener("change", syncSettingsControls);
@@ -1120,7 +1121,7 @@ function syncSettingsControls() {
   populateNeteaseTargets();
   for (const [id, key] of [["#brightness", "brightness"], ["#orientation", "orientation"], ["#city", "city"], ["#carousel", "carousel"],
     ["#transition", "transition"], ["#autostart", "autostart"], ["#port", "port"], ["#ffmpeg", "ffmpeg"], ["#lhm", "lhm_url"],
-    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"]]) {
+    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"], ["#hourlyChime", "hourly_chime"]]) {
     const e = $(id); if (!e) continue;
     if (e.type === "checkbox") e.checked = !!st[key]; else e.value = st[key] ?? "";
   }

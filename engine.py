@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import defaults
+import hourly_chime
 import instrument_design
 import layout_audit
 import portrait as portrait_layout
@@ -1195,7 +1196,7 @@ class Engine:
         self.preview_media = MediaCache(MEDIA_DIR, ff, static=True)
         self.preview_lock = threading.Lock()
         self.status = {"connected": False, "screen_id": "", "message": "正在启动…", "fps": 0, "current": 0,
-                       "game_auto": False}
+                       "game_auto": False, "hourly_chime": ""}
         self.current = preferred_start_index(self.cfg)
         self.screen_started = time.time()
         self.pinned = None          # índice fixado manualmente (pausa o carrossel)
@@ -1203,6 +1204,8 @@ class Engine:
         self._game_auto_return = None
         self._game_last_seen = 0.0
         self._game_auto_checked = 0.0
+        self._hourly_cache = {}
+        self._hourly_running = False
         self._scene_target = None
         self._scene_return = None
         self._scene_last_active = 0.0
@@ -1242,6 +1245,7 @@ class Engine:
         normalize_orientation_layouts(cfg)
         save_config(cfg)
         self.cfg = cfg
+        self._hourly_cache.clear()
         self.sensors.media.set_sync_offset(cfg["settings"].get("lyric_sync_offset_ms", 0))
         current_theme = active_theme_id(cfg)
         if current_theme and current_theme != previous_theme:
@@ -1324,6 +1328,37 @@ class Engine:
         # 从临时场景/隐藏屏退出后按方向进入普通轮播的第一屏或最后一屏。
         pos = act.index(self.current) if self.current in act else (-1 if delta > 0 else 0)
         self.goto(act[(pos + delta) % len(act)])
+
+    def _hourly_chime_screen(self):
+        """整点前 5 秒返回当前主题的覆盖屏；不修改 current/pinned/场景状态。"""
+        if self.cfg.get("settings", {}).get("hourly_chime", "global") != "global" or not hourly_chime.is_chime_time(time.localtime()):
+            if self._hourly_running:
+                self._hourly_running = False
+                self._force_full = True
+            self.status["hourly_chime"] = ""
+            return None
+        owner = active_theme_id(self.cfg) or "apple"
+        settings = self.cfg.get("settings", {})
+        screens = self.cfg.get("screens", [])
+        owned = [s for s in screens if s.get("theme_id") == owner and s.get("enabled", True) and s.get("kind") != "device_video"]
+        regular = [s for s in owned if not s.get("auto_on_music") and not s.get("auto_on_game")]
+        base = (regular or owned or screens or [{}])[0]
+        skin_name = base.get("skin") or settings.get("skin") or ""
+        portrait = orientation_mode(settings.get("orientation")) == "portrait"
+        key = (owner, skin_name, portrait, json.dumps(base.get("background"), sort_keys=True, ensure_ascii=False),
+               json.dumps(base.get("bg_decor", []), sort_keys=True, ensure_ascii=False))
+        screen = self._hourly_cache.get(key)
+        if screen is None:
+            meta = self.cfg.get("custom_themes", {}).get(owner) or themes.PRESET_THEMES.get(owner) or {}
+            theme_name = str(meta.get("name") or "TURZX").removesuffix("主题")
+            skin = self.cfg.get("skins", {}).get(skin_name, {})
+            screen = hourly_chime.build(owner, theme_name, skin_name, skin, base.get("background", {"type": "gradient", "color1": "$bg1", "color2": "$bg2"}), base.get("bg_decor"), portrait)
+            self._hourly_cache = {key: screen}
+        if not self._hourly_running:
+            self._hourly_running = True
+            self._force_full = True
+        self.status["hourly_chime"] = time.strftime("%H:00")
+        return screen
 
     def _game_preset_index(self):
         screens = self.cfg.get("screens", [])
@@ -1466,6 +1501,9 @@ class Engine:
         n = len(self.cfg["screens"])
         self._update_game_auto()
         if not self._game_auto_active: self._update_scene_auto()
+        chime = self._hourly_chime_screen()
+        if chime is not None:
+            return chime
         if self._game_auto_active and self.pinned is None and self.current < n:
             return self.cfg["screens"][self.current]
         if self._scene_target is not None and self.pinned is None and self._scene_target < n:
