@@ -586,6 +586,23 @@ footer b { color: #8ab4f8; }
 .alertCenterFoot { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
 .alertCenterFoot small { min-width: 0; flex: 1; color: #9f8c8a; font-size: 8.8px; line-height: 1.45; }
 .alertCenterFoot button { flex: none; width: auto; height: 26px; margin: 0; padding: 0 9px; border-color: rgba(255,69,58,.42); border-radius: 8px; background: rgba(255,59,48,.15); color: #ffd1cc; font-size: 10px; }
+.aiThemeFold { border-color: rgba(191,90,242,.25); }
+.aiThemePanel label { display: block; margin: 8px 0 0; color: #a8a2c4; font-size: 9.5px; }
+.aiThemePanel input, .aiThemePanel textarea { width: 100%; margin-top: 4px; padding: 7px 8px; border: 1px solid rgba(151,134,218,.25); border-radius: 9px; background: rgba(8,14,28,.48); color: #e8e4ff; font-size: 10.5px; }
+.aiThemePanel textarea { resize: vertical; line-height: 1.5; }
+.aiThemeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.aiThemePrivacy { margin: 8px 0 0; color: #7e829b; font-size: 9px; line-height: 1.5; }
+.aiThemeActions { margin-top: 8px; gap: 6px; }
+.aiThemeActions button { padding: 7px 9px; border-radius: 9px; font-size: 10.5px; }
+.aiThemeProposal { margin-top: 9px; padding: 10px; border: 1px solid rgba(100,210,255,.25); border-radius: 12px; background: rgba(10,132,255,.07); }
+.aiProposalHead { display: flex; align-items: center; gap: 8px; }
+.aiProposalHead > span:last-child { min-width: 0; }
+.aiProposalHead b { display: block; color: #e8f3ff; font-size: 12px; }
+.aiProposalHead small { display: block; margin-top: 2px; color: #91a6c1; font-size: 9.2px; line-height: 1.4; }
+.aiProposalSwatches { flex: none; display: grid; grid-template-columns: repeat(2,12px); gap: 2px; }
+.aiProposalSwatches i { width: 12px; height: 12px; border: 1px solid #ffffff33; border-radius: 4px; }
+.aiProposalMeta { margin: 8px 0; color: #9db0c8; font-size: 9.2px; line-height: 1.55; }
+.aiThemeProposal > button { width: 100%; padding: 8px; border-radius: 9px; font-size: 11px; }
 
 /* ============================================================
    工作台信息架构重构：状态顶栏 / 工作区侧栏 / 全局控制与上下文属性

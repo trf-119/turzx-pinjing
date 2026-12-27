@@ -20,6 +20,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import autostart
+import ai_theme
 import renderer
 import theme_ops
 import themes
@@ -253,6 +254,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send({"ok": True, "config": engine.cfg})
             if url.path == "/api/system_alerts/test":
                 return self._send(engine.test_system_alert())
+            if url.path == "/api/ai/theme/generate":
+                try:
+                    payload = json.loads(self._body() or b"{}")
+                    proposal = ai_theme.request_proposal(payload.get("prompt", ""), engine.cfg)
+                    return self._send({"ok": True, "proposal": proposal})
+                except ai_theme.AIThemeError as exc:
+                    return self._send({"error": str(exc)}, code=400)
+            if url.path == "/api/ai/theme/apply":
+                try:
+                    proposal = json.loads(self._body() or b"{}")
+                    result = ai_theme.apply_proposal(engine.cfg, proposal)
+                    cfg = result.pop("config")
+                    engine.update_config(cfg)
+                    if isinstance(result.get("index"), int):
+                        engine.goto(result["index"])
+                    return self._send({"ok": True, "config": engine.cfg, **result})
+                except ai_theme.AIThemeError as exc:
+                    return self._send({"error": str(exc)}, code=400)
             if url.path == "/api/config/import":
                 body = self._body()
                 if len(body) > 25 * 1024 * 1024:

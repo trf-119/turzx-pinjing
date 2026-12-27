@@ -125,6 +125,25 @@
         <label class="alertNetworkCheck"><input id="alertNetworkDisconnect" type="checkbox"> 网络断开超过 5 秒时提醒</label>
         <div class="alertCenterFoot"><small id="systemAlertState">温度默认跟随硬件设计上限；恢复后自动解除，同一警报在设定间隔内不重复弹窗。</small><button id="systemAlertTest" type="button">测试警报</button></div>
       </div>
+      <details class="sideFold aiThemeFold">
+        <summary><span><b>AI 生成主题</b><small>自然语言生成配色、字体、动态效果与整套屏幕</small></span><i>实验功能</i></summary>
+        <div class="foldBody aiThemePanel">
+          <label>接口地址<input id="aiEndpoint" type="url" placeholder="http://127.0.0.1:11434/v1/chat/completions" autocomplete="off"></label>
+          <div class="aiThemeGrid">
+            <label>模型<input id="aiModel" placeholder="qwen2.5:7b" autocomplete="off"></label>
+            <label>API Key<input id="aiApiKey" type="password" placeholder="本地 Ollama 可留空" autocomplete="new-password"></label>
+          </div>
+          <label>主题描述<textarea id="aiThemePrompt" maxlength="500" rows="3" placeholder="例如：深海蓝紫极光、水晶般通透、带动态星点，适合安静的游戏副屏"></textarea></label>
+          <p class="aiThemePrivacy">支持 OpenAI 兼容接口与本地 Ollama。Key 仅保存在本机配置；生成结果先校验与预览，确认后才会创建主题。</p>
+          <div class="row aiThemeActions"><button id="aiGenerateTheme" class="primary">生成主题提案</button><button id="aiCancelProposal" hidden>取消提案</button></div>
+          <p id="aiThemeState" class="muted">尚未生成。AI 只提出配色与版式方案，不直接写入配置。</p>
+          <div id="aiThemeProposal" class="aiThemeProposal" hidden>
+            <div class="aiProposalHead"><span class="aiProposalSwatches" id="aiProposalSwatches"></span><span><b id="aiProposalName"></b><small id="aiProposalDesc"></small></span></div>
+            <div class="aiProposalMeta" id="aiProposalMeta"></div>
+            <button id="aiApplyTheme" class="primary">应用为自定义主题</button>
+          </div>
+        </div>
+      </details>
       <details class="sideFold triggerFold" open>
         <summary><span><b>自动触发</b><small>音乐与游戏场景自动切屏</small></span><i id="triggerSummary">已开启</i></summary>
         <div class="playground foldBody"><div class="triggerSettings">

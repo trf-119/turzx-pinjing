@@ -13,6 +13,7 @@ const el = (tag, attrs = {}, ...kids) => {
 
 let cfg, catalog = {}, fonts = [], media = [], values = {}, editorValues = {};
 let themeCatalog = [], copyThemeId = null;
+let aiProposal = null;
 let inspectorSelection = "";
 let lastLayersSignature = "", lastSourcesSignature = "";
 let sel = 0;            // tela selecionada no editor
@@ -1091,6 +1092,9 @@ function bindSettings() {
   bind("#alertDurationSeconds", "alert_duration_seconds", Number, "input");
   bind("#alertCooldownMinutes", "alert_cooldown_minutes", Number, "input");
   bind("#alertNetworkDisconnect", "alert_network_disconnect");
+  bind("#aiEndpoint", "ai_endpoint");
+  bind("#aiModel", "ai_model");
+  bind("#aiApiKey", "ai_api_key");
   syncSettingsControls();
   $("#brightness").addEventListener("input", syncSettingsControls);
   $("#sceneAuto").addEventListener("change", syncSettingsControls);
@@ -1148,7 +1152,7 @@ function syncSettingsControls() {
   for (const [id, key] of [["#brightness", "brightness"], ["#orientation", "orientation"], ["#city", "city"], ["#carousel", "carousel"],
     ["#transition", "transition"], ["#autostart", "autostart"], ["#port", "port"], ["#ffmpeg", "ffmpeg"], ["#lhm", "lhm_url"],
     ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"],
-    ["#systemAlertsEnabled", "system_alerts_enabled"], ["#alertMemoryPercent", "alert_memory_percent"], ["#alertVramPercent", "alert_vram_percent"], ["#alertDiskFreePercent", "alert_disk_free_percent"], ["#alertBatteryPercent", "alert_battery_percent"], ["#alertDurationSeconds", "alert_duration_seconds"], ["#alertCooldownMinutes", "alert_cooldown_minutes"], ["#alertNetworkDisconnect", "alert_network_disconnect"]]) {
+    ["#systemAlertsEnabled", "system_alerts_enabled"], ["#alertMemoryPercent", "alert_memory_percent"], ["#alertVramPercent", "alert_vram_percent"], ["#alertDiskFreePercent", "alert_disk_free_percent"], ["#alertBatteryPercent", "alert_battery_percent"], ["#alertDurationSeconds", "alert_duration_seconds"], ["#alertCooldownMinutes", "alert_cooldown_minutes"], ["#alertNetworkDisconnect", "alert_network_disconnect"], ["#aiEndpoint", "ai_endpoint"], ["#aiModel", "ai_model"], ["#aiApiKey", "ai_api_key"]]) {
     const e = $(id); if (!e) continue;
     if (e.type === "checkbox") e.checked = !!st[key]; else e.value = st[key] ?? "";
   }
@@ -1176,6 +1180,48 @@ function syncSettingsControls() {
   const enabledTriggers = Number(!!st.scene_auto_enabled) + Number(!!st.netease_auto_enabled);
   if ($("#triggerSummary")) $("#triggerSummary").textContent = enabledTriggers === 2 ? "全部开启" : enabledTriggers === 1 ? "已开启 1 项" : "已关闭";
 }
+
+$("#aiGenerateTheme")?.addEventListener("click", async () => {
+  const state = $("#aiThemeState"), button = $("#aiGenerateTheme");
+  const prompt = ($("#aiThemePrompt").value || "").trim();
+  if (prompt.length < 4) { state.className = "warn"; state.textContent = "请先输入至少 4 个字的主题描述。"; return; }
+  if (!(await flushPendingSave())) return;
+  button.disabled = true; state.className = "muted"; state.textContent = "AI 正在构思主题与配色，请稍候…";
+  try {
+    const r = await fetch("/api/ai/theme/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) }).then((x) => x.json());
+    if (r.error) throw new Error(r.error);
+    aiProposal = r.proposal;
+    $("#aiProposalName").textContent = aiProposal.name;
+    $("#aiProposalDesc").textContent = aiProposal.description;
+    const swatches = $("#aiProposalSwatches"); swatches.innerHTML = "";
+    for (const key of ["bg1", "bg2", "accent", "accent2"]) { const dot = el("i", { title: key }); dot.style.background = aiProposal.palette[key]; swatches.append(dot); }
+    const base = themeCatalog.find((x) => x.id === aiProposal.base_theme)?.name || aiProposal.base_theme;
+    $("#aiProposalMeta").textContent = `基础版式：${base} · 标题字体：${aiProposal.font_title} · 数字字体：${aiProposal.font_num}${aiProposal.effect_style ? " · 追加动态：" + aiProposal.effect_style : ""}`;
+    $("#aiThemeProposal").hidden = false; $("#aiCancelProposal").hidden = false;
+    state.className = "muted"; state.textContent = "提案已通过色值、字体与效果白名单校验，请预览后决定是否应用。";
+  } catch (e) { state.className = "warn"; state.textContent = `生成失败：${e.message || e}`; }
+  finally { button.disabled = false; }
+});
+$("#aiCancelProposal")?.addEventListener("click", () => {
+  aiProposal = null; $("#aiThemeProposal").hidden = true; $("#aiCancelProposal").hidden = true;
+  $("#aiThemeState").className = "muted"; $("#aiThemeState").textContent = "已取消提案，配置未改动。";
+});
+$("#aiApplyTheme")?.addEventListener("click", async () => {
+  if (!aiProposal) return;
+  const state = $("#aiThemeState"), button = $("#aiApplyTheme");
+  button.disabled = true; state.textContent = "正在创建自定义主题与全套屏幕…";
+  try {
+    const before = JSON.stringify(cfg);
+    const r = await fetch("/api/ai/theme/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(aiProposal) }).then((x) => x.json());
+    if (r.error) throw new Error(r.error);
+    undoStack.push(before); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0;
+    cfg = r.config; lastSaved = JSON.stringify(cfg); aiProposal = null;
+    $("#aiThemeProposal").hidden = true; $("#aiCancelProposal").hidden = true;
+    renderSkins(cfg.settings.skin); renderScreens(); await initLayouts(); selectScreen(r.index); renderAll();
+    state.className = "muted"; state.textContent = `已创建并应用 AI 主题“${r.theme_name}”，共 ${cfg.custom_themes[r.id].screens?.length || "整套"} 屏幕。`;
+  } catch (e) { state.className = "warn"; state.textContent = `应用失败：${e.message || e}`; }
+  finally { button.disabled = false; }
+});
 
 $("#exportConfig")?.addEventListener("click", async () => {
   const state = $("#backupState"); state.className = "muted"; state.textContent = "正在生成配置备份…";
