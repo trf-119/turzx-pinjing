@@ -24,11 +24,9 @@ import screen_bg
 import themes
 import turzx_screen
 from audio import MusicAnalyzer
-from game_assistant import GameAssistant
 from media import MediaCache, convert_for_device, device_video_name
-from paths import CONFIG_PATH, DATA_DIR, DEVICE_CACHE, MEDIA_DIR, ensure_data_dir, find_turzx_dir
+from paths import CONFIG_PATH, DEVICE_CACHE, MEDIA_DIR, ensure_data_dir, find_turzx_dir
 from sensors import Sensors
-from steam_data import SteamReader
 from system_alerts import SystemAlarmCenter, build_warning as build_system_warning
 from turzx_screen import HEIGHT, WIDTH, TurzxScreen
 from weather import Weather
@@ -177,14 +175,6 @@ EDITOR_EXAMPLES = {
     "gpu_vendor": "NVIDIA", "gpu_name": "RTX 5070", "gpu_name_full": "NVIDIA GeForce RTX 5070",
     "ram_percent": 54, "ram_used": 8.6, "ram_total": 16,
     "fps": 144, "frametime": 6.9, "fps_app": "Counter-Strike 2",
-    "game_assistant_status": "游戏中", "game_session_name": "Counter-Strike 2",
-    "game_session_elapsed": "00:32:10", "game_session_elapsed_text": "32分钟10秒",
-    "game_session_start": "20:15", "game_session_fps_avg": 142, "game_session_fps_peak": 161,
-    "game_session_fps_low": 96, "game_recent_games": "Counter-Strike 2 · Dota 2 · Portal 2",
-    "game_recent_summary": "Counter-Strike 2 32分钟10秒 · Dota 2 1小时5分钟",
-    "steam_status": "已连接", "steam_recent_game": "Counter-Strike 2",
-    "steam_recent_playtime": "128.4 小时", "steam_recent_summary": "Counter-Strike 2 · Dota 2 · Portal 2",
-    "steam_installed_count": 12,
     "disk_percent": 46, "disk_c_percent": 46, "disk_c_used": 188, "disk_c_total": 407, "disk_c_free": 219, "disk_c_label": "系统盘",
     "disk_read_kbps": 0.24, "disk_write_kbps": 1.86,
     "net_down": 1.25, "net_up": 0.18, "ping_ms": 12, "ping_jitter_ms": 0.8, "ping_loss": 0.4,
@@ -1006,6 +996,23 @@ def add_missing_trigger_screens(cfg):
     return True
 
 
+def migrate_alert_hardware_defaults(cfg):
+    """旧 v1.3 开发配置的 90/85 默认值改为跟随硬件设计温度上限。"""
+    settings = cfg.setdefault("settings", {})
+    if int(settings.get("alert_hardware_defaults_rev", 0)) >= 1:
+        return False
+    try:
+        if float(settings.get("alert_cpu_temp", 0)) == 90:
+            settings["alert_cpu_temp"] = 0
+        if float(settings.get("alert_gpu_temp", 0)) == 85:
+            settings["alert_gpu_temp"] = 0
+    except (TypeError, ValueError):
+        pass
+    settings.setdefault("alert_cooldown_minutes", 30)
+    settings["alert_hardware_defaults_rev"] = 1
+    return True
+
+
 def load_config():
     ensure_data_dir()
     if os.path.isfile(CONFIG_PATH):
@@ -1023,6 +1030,8 @@ def load_config():
             changed = True
         if cfg.get("settings", {}).pop("weather_fx", None) is not None:
             changed = True  # 已移除天气场景联动与全屏雨雪雾雷粒子
+        if cfg.get("settings", {}).pop("game_assistant_enabled", None) is not None:
+            changed = True  # v1.3.0 起移除游戏助手与 Steam 本地读取
         changed = normalize_runtime_fps(cfg) or changed
         changed = migrate_skin_names(cfg) or changed
         for name, skin in themes.builtin_skins().items():  # skins prontas novas aparecem sozinhas
@@ -1059,6 +1068,7 @@ def load_config():
         changed = upgrade_overlapping_builtin_layouts(cfg) or changed
         changed = add_theme_music_screens(cfg) or changed
         changed = add_missing_trigger_screens(cfg) or changed
+        changed = migrate_alert_hardware_defaults(cfg) or changed
         changed = normalize_music_auto_screens(cfg) or changed
         changed = normalize_orientation_layouts(cfg) or changed
         changed = update_screen_backgrounds(cfg) or changed
@@ -1203,8 +1213,6 @@ class Engine:
         self.weather = Weather(self.cfg["settings"]["city"])
         self.music = MusicAnalyzer()
         self.music.start()
-        self.game_assistant = GameAssistant(os.path.join(DATA_DIR, "game-history.json"))
-        self.steam = SteamReader()
         self.system_alarms = SystemAlarmCenter()
         ff = self.cfg["settings"].get("ffmpeg", "") or find_turzx_dir(self.cfg["settings"].get("turzx_dir", ""))
         self.media = MediaCache(MEDIA_DIR, ff)
@@ -1251,6 +1259,7 @@ class Engine:
 
     def update_config(self, cfg):
         previous_theme = active_theme_id(self.cfg)
+        cfg.get("settings", {}).pop("game_assistant_enabled", None)
         remember_theme_deletions(self.cfg, cfg)
         remove_obsolete_widgets(cfg)
         migrate_lyric_widgets(cfg)
@@ -1264,6 +1273,7 @@ class Engine:
         upgrade_overlapping_builtin_layouts(cfg)
         normalize_runtime_fps(cfg)
         add_missing_trigger_screens(cfg)
+        migrate_alert_hardware_defaults(cfg)
         normalize_music_auto_screens(cfg)
         normalize_orientation_layouts(cfg)
         save_config(cfg)
@@ -1298,8 +1308,6 @@ class Engine:
         values = self.sensors.snapshot()
         values.update(self.weather.values)
         values.update(self.music.snapshot())
-        values.update(self.game_assistant.values(time.monotonic()))
-        values.update(self.steam.values())
         if editor:
             values = editor_preview_values(values)
             history = editor_preview_history(self.sensors.history)
@@ -1586,8 +1594,6 @@ class Engine:
         n = len(self.cfg["screens"])
         now_mono = time.monotonic()
         sensor_values = self.sensors.snapshot()
-        self.game_assistant.update(sensor_values, now_mono, time.time(),
-                                   enabled=bool(self.cfg.get("settings", {}).get("game_assistant_enabled", True)))
         if now_mono - self._battery_checked >= 5.0:
             self._battery_checked = now_mono
             try:
@@ -1596,6 +1602,7 @@ class Engine:
                 self._battery_value = None
         new_alerts, self._system_active = self.system_alarms.evaluate(
             sensor_values, self.cfg.get("settings", {}), now_mono, self._battery_value)
+        self.status["system_alert_limits"] = dict(self.system_alarms.limits)
         self._alert_queue.extend(a for a in new_alerts if all(q.get("id") != a.get("id") for q in self._alert_queue)
                                  and (self._alert_current or {}).get("id") != a.get("id"))
         self.status["system_alerts_active"] = " · ".join(a["title"] for a in self._system_active)
@@ -1839,8 +1846,6 @@ class Engine:
         self._stop.set()
         self.music.stop()
         self.sensors.stop()
-        self.game_assistant.finish()
-        self.steam.stop()
 
     def _run(self):
         while not self._stop.is_set():

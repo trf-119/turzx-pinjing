@@ -58,14 +58,6 @@ const VARIABLE_LABELS = {
   gpu_mem_total: "显存总量", gpu_mem_percent: "显存占用",
   ram_percent: "内存占用", ram_used: "已用内存", ram_total: "内存总量",
   fps: "游戏帧率", frametime: "帧时间", fps_app: "当前游戏",
-  game_assistant_status: "游戏助手状态", game_session_name: "本次游戏名称",
-  game_session_elapsed: "本次游戏时长", game_session_elapsed_text: "本次游戏时长（中文）",
-  game_session_start: "本次游戏开始时间", game_session_fps_avg: "平均 FPS",
-  game_session_fps_peak: "峰值 FPS", game_session_fps_low: "最低 FPS",
-  game_recent_games: "最近游戏名称", game_recent_summary: "最近游戏与时长",
-  steam_status: "Steam 本地数据", steam_recent_game: "Steam 最近游戏",
-  steam_recent_playtime: "Steam 最近游戏时长", steam_recent_summary: "Steam 最近游戏列表",
-  steam_installed_count: "Steam 已安装游戏数",
   disk_read_kbps: "磁盘读取速度", disk_write_kbps: "磁盘写入速度",
   net_down: "下载速度", net_up: "上传速度", ping_ms: "网络延迟", ping_jitter_ms: "网络抖动", ping_loss: "丢包率",
   media_title: "歌曲名", media_artist: "歌手", media_album: "专辑名", media_status: "播放状态", media_app: "播放器",
@@ -88,12 +80,6 @@ const EXAMPLE_VALUES = {
   gpu_percent: "38", gpu_temp: "61", gpu_power: "118", gpu_mem_used: "3.8", gpu_mem_total: "12", gpu_mem_percent: "32", gpu_fan: "37", gpu_clock: "2450",
   gpu_vendor: "NVIDIA", gpu_name: "RTX 5070", gpu_name_full: "NVIDIA GeForce RTX 5070",
   ram_percent: "54", ram_used: "8.6", ram_total: "16", fps: "144", frametime: "6.9", fps_app: "Counter-Strike 2",
-  game_assistant_status: "游戏中", game_session_name: "Counter-Strike 2", game_session_elapsed: "00:32:10",
-  game_session_elapsed_text: "32分钟10秒", game_session_start: "20:15", game_session_fps_avg: "142",
-  game_session_fps_peak: "161", game_session_fps_low: "96", game_recent_games: "Counter-Strike 2 · Dota 2",
-  game_recent_summary: "Counter-Strike 2 32分钟10秒 · Dota 2 1小时5分钟", steam_status: "已连接",
-  steam_recent_game: "Counter-Strike 2", steam_recent_playtime: "128.4 小时",
-  steam_recent_summary: "Counter-Strike 2 · Dota 2 · Portal 2", steam_installed_count: "12",
   disk_percent: "46", disk_c_percent: "46", disk_c_used: "188", disk_c_total: "407", disk_c_free: "219", disk_c_label: "系统盘",
   disk_read_kbps: "0.24", disk_write_kbps: "1.86", net_down: "1.25", net_up: "0.18", ping_ms: "12", ping_jitter_ms: "0.8", ping_loss: "0.4",
   media_title: "海阔天空", media_artist: "Beyond", media_album: "乐与怒", media_status: "播放中", media_app: "网易云音乐", media_progress: "34.3", media_position: "1:47", media_duration: "5:12",
@@ -1095,7 +1081,6 @@ function bindSettings() {
   bind("#neteaseAutoScreen", "netease_auto_screen");
   bind("#lyricSyncOffset", "lyric_sync_offset_ms", Number, "input");
   bind("#hourlyChimeSeconds", "hourly_chime_seconds", Number, "input");
-  bind("#gameAssistantEnabled", "game_assistant_enabled");
   bind("#systemAlertsEnabled", "system_alerts_enabled");
   bind("#alertCpuTemp", "alert_cpu_temp", Number, "input");
   bind("#alertGpuTemp", "alert_gpu_temp", Number, "input");
@@ -1104,6 +1089,7 @@ function bindSettings() {
   bind("#alertDiskFreePercent", "alert_disk_free_percent", Number, "input");
   bind("#alertBatteryPercent", "alert_battery_percent", Number, "input");
   bind("#alertDurationSeconds", "alert_duration_seconds", Number, "input");
+  bind("#alertCooldownMinutes", "alert_cooldown_minutes", Number, "input");
   bind("#alertNetworkDisconnect", "alert_network_disconnect");
   syncSettingsControls();
   $("#brightness").addEventListener("input", syncSettingsControls);
@@ -1118,6 +1104,7 @@ function bindSettings() {
   $("#lyricSyncOffset").addEventListener("input", syncSettingsControls);
   $("#hourlyChimeSeconds").addEventListener("input", syncSettingsControls);
   $("#alertDurationSeconds").addEventListener("input", syncSettingsControls);
+  $("#alertCooldownMinutes").addEventListener("input", syncSettingsControls);
   $("#systemAlertTest").addEventListener("click", async () => {
     const state = $("#systemAlertState");
     try {
@@ -1160,8 +1147,8 @@ function syncSettingsControls() {
   populateNeteaseTargets();
   for (const [id, key] of [["#brightness", "brightness"], ["#orientation", "orientation"], ["#city", "city"], ["#carousel", "carousel"],
     ["#transition", "transition"], ["#autostart", "autostart"], ["#port", "port"], ["#ffmpeg", "ffmpeg"], ["#lhm", "lhm_url"],
-    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"], ["#gameAssistantEnabled", "game_assistant_enabled"],
-    ["#systemAlertsEnabled", "system_alerts_enabled"], ["#alertCpuTemp", "alert_cpu_temp"], ["#alertGpuTemp", "alert_gpu_temp"], ["#alertMemoryPercent", "alert_memory_percent"], ["#alertVramPercent", "alert_vram_percent"], ["#alertDiskFreePercent", "alert_disk_free_percent"], ["#alertBatteryPercent", "alert_battery_percent"], ["#alertDurationSeconds", "alert_duration_seconds"], ["#alertNetworkDisconnect", "alert_network_disconnect"]]) {
+    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"],
+    ["#systemAlertsEnabled", "system_alerts_enabled"], ["#alertMemoryPercent", "alert_memory_percent"], ["#alertVramPercent", "alert_vram_percent"], ["#alertDiskFreePercent", "alert_disk_free_percent"], ["#alertBatteryPercent", "alert_battery_percent"], ["#alertDurationSeconds", "alert_duration_seconds"], ["#alertCooldownMinutes", "alert_cooldown_minutes"], ["#alertNetworkDisconnect", "alert_network_disconnect"]]) {
     const e = $(id); if (!e) continue;
     if (e.type === "checkbox") e.checked = !!st[key]; else e.value = st[key] ?? "";
   }
@@ -1175,6 +1162,12 @@ function syncSettingsControls() {
   if ($("#chimeDurationText")) $("#chimeDurationText").textContent = `${chimeSeconds} 秒`;
   const alertSeconds = Math.max(3, Math.min(60, Number(st.alert_duration_seconds) || 10));
   if ($("#alertDurationVal")) $("#alertDurationVal").textContent = `${alertSeconds} 秒`;
+  const cooldownMinutes = Math.max(1, Math.min(180, Number(st.alert_cooldown_minutes) || 30));
+  if ($("#alertCooldownVal")) $("#alertCooldownVal").textContent = `${cooldownMinutes} 分钟`;
+  for (const [id, key] of [["#alertCpuTemp", "alert_cpu_temp"], ["#alertGpuTemp", "alert_gpu_temp"]]) {
+    const value = Number(st[key]) || 0;
+    if ($(id) && value > 0) $(id).value = value;
+  }
   const lyricOffset = Math.max(-2000, Math.min(2000, Number(st.lyric_sync_offset_ms) || 0));
   if ($("#lyricSyncOffset")) $("#lyricSyncOffset").value = lyricOffset;
   if ($("#lyricSyncVal")) $("#lyricSyncVal").textContent = lyricOffset > 0 ? `提前 ${lyricOffset} ms` : lyricOffset < 0 ? `延后 ${Math.abs(lyricOffset)} ms` : "0 ms";
@@ -1368,40 +1361,24 @@ function renderSources(v, st = {}) {
 
 // ------------------------------------------------------------ status ao vivo
 
-function renderGameAssistant(ga = {}, steam = {}) {
-  if (!$("#assistantStatus")) return;
-  const enabled = cfg?.settings?.game_assistant_enabled !== false;
-  $("#assistantStatus").textContent = !enabled ? "已关闭 · 不记录游戏会话" : `${ga.status || "待机"} · ${ga.active ? "正在统计本次会话" : "等待游戏启动"}`;
-  $("#assistantGame").textContent = enabled && ga.name ? ga.name : "尚未检测到本次游戏";
-  $(".gameAssistantCard")?.classList.toggle("active", !!(enabled && ga.active));
-  $("#assistantElapsed").textContent = enabled ? (ga.elapsed || "00:00:00") : "--:--:--";
-  $("#assistantAvg").textContent = enabled ? (ga.avg_fps ?? 0) : "—";
-  $("#assistantPeak").textContent = enabled ? (ga.peak_fps ?? 0) : "—";
-  $("#assistantLow").textContent = enabled ? (ga.low_fps ?? 0) : "—";
-  const steamRecent = steam.recent || [];
-  if (steam.available) {
-    const first = steamRecent[0];
-    $("#assistantSteam").textContent = `已连接 · ${steam.installed_count || 0} 个已安装${first ? " · 最近 " + first.name + (first.playtime_text ? " " + first.playtime_text : "") : ""}`;
-  } else {
-    $("#assistantSteam").textContent = steam.error ? `读取失败：${steam.error}` : "未检测到本地 Steam 游戏库";
-  }
-  const local = (ga.recent || []).slice(0, 3).map((x) => {
-    const sec = Number(x.duration) || 0, mins = Math.floor(sec / 60), h = Math.floor(mins / 60);
-    return `${x.game} ${h ? h + "小时" : ""}${h ? mins % 60 + "分钟" : Math.max(1, mins) + "分钟"}`;
-  });
-  $("#assistantRecent").textContent = local.length ? local.join(" · ") : (steamRecent.length ? steamRecent.slice(0, 3).map((x) => x.name).join(" · ") : "暂无会话记录");
-}
-
 async function pollStatus() {
   try {
     const r = await api("/api/status");
     values = r.values;
-    renderGameAssistant(r.game_assistant || {}, r.steam || {});
     if ($("#systemAlertSummary")) {
       const enabled = cfg?.settings?.system_alerts_enabled !== false;
       const current = r.status.system_alert_current || "", active = r.status.system_alerts_active || "";
       $("#systemAlertSummary").textContent = !enabled ? "已关闭 · 不监控硬件阈值" : current ? `警报显示中 · ${current}` : active ? `异常：${active}` : "运行正常 · 未触发警报";
       $(".alertCenterCard")?.classList.toggle("alerting", !!(enabled && (current || active)));
+      const limits = r.status.system_alert_limits || {};
+      if ($("#alertCpuTemp") && Number(cfg.settings.alert_cpu_temp) <= 0 && limits.cpu_temp) {
+        $("#alertCpuTemp").value = limits.cpu_temp;
+        $("#alertCpuTemp").title = "默认跟随当前 CPU 硬件设计上限";
+      }
+      if ($("#alertGpuTemp") && Number(cfg.settings.alert_gpu_temp) <= 0 && limits.gpu_temp) {
+        $("#alertGpuTemp").value = limits.gpu_temp;
+        $("#alertGpuTemp").title = "默认跟随当前 GPU 硬件设计上限";
+      }
     }
     editorValues = r.editor_values || editorValues;
     if ((r.wallpaper || "") !== wallpaperActive || (r.wallpaper_error || "") !== wallpaperError) {

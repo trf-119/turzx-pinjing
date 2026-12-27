@@ -153,8 +153,8 @@ def _boot_task_xml(data_dir):
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>在 Windows 启动阶段（登录前）点亮 TURZX 副屏；TURZX 屏境打开后自动退出。</Description></RegistrationInfo>
-  <Triggers><BootTrigger><Enabled>true</Enabled></BootTrigger></Triggers>
-  <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+  <Triggers><BootTrigger><Enabled>true</Enabled><Delay>PT15S</Delay></BootTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><LogonType>ServiceAccount</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
@@ -175,7 +175,11 @@ def install_boot_task(data_dir):
     r = subprocess.run(["schtasks", "/Create", "/F", "/TN", BOOT_TASK, "/XML", path], capture_output=True,
                        creationflags=NO_WINDOW)
     os.remove(path)
-    _log(f"创建开机画面任务：错误码 {r.returncode}")
+    verified = subprocess.run(["schtasks", "/Query", "/TN", BOOT_TASK], capture_output=True,
+                              creationflags=NO_WINDOW).returncode if r.returncode == 0 else r.returncode
+    _log(f"创建开机画面任务：错误码 {r.returncode}，校验 {verified}")
+    if r.returncode == 0 and verified != 0:
+        return verified
     return r.returncode
 
 

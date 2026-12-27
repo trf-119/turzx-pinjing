@@ -2,7 +2,7 @@
 import copy
 import math
 
-COOLDOWN_SECONDS = 300.0
+DEFAULT_COOLDOWN_MINUTES = 30.0
 NETWORK_GRACE_SECONDS = 5.0
 
 
@@ -23,10 +23,33 @@ def _setting(settings, key, default, low, high):
         return float(default)
 
 
+def design_temperature_limits(values):
+    cpu_text = (str(values.get("cpu_name") or "") + " " + str(values.get("cpu_name_full") or "") + " " + str(values.get("cpu_vendor") or "")).lower()
+    gpu_text = (str(values.get("gpu_name") or "") + " " + str(values.get("gpu_name_full") or "") + " " + str(values.get("gpu_vendor") or "")).lower()
+    if "ryzen" in cpu_text or "amd" in cpu_text:
+        cpu = 95.0
+    elif "ultra" in cpu_text:
+        cpu = 105.0
+    elif "intel" in cpu_text:
+        cpu = 100.0
+    else:
+        cpu = 100.0
+    if "nvidia" in gpu_text or "geforce" in gpu_text or "rtx" in gpu_text or "gtx" in gpu_text:
+        gpu = 95.0
+    elif "amd" in gpu_text or "radeon" in gpu_text:
+        gpu = 110.0
+    elif "intel" in gpu_text or "arc" in gpu_text:
+        gpu = 100.0
+    else:
+        gpu = 100.0
+    return cpu, gpu
+
+
 class SystemAlarmCenter:
     def __init__(self):
         self._states = {}
         self._network_bad_since = None
+        self.limits = {"cpu_temp": 100.0, "gpu_temp": 100.0}
 
     def reset(self):
         self._states.clear()
@@ -36,13 +59,18 @@ class SystemAlarmCenter:
         if not settings.get("system_alerts_enabled", True):
             self.reset()
             return [], []
-        cpu_limit = _setting(settings, "alert_cpu_temp", 90, 50, 115)
-        gpu_limit = _setting(settings, "alert_gpu_temp", 85, 45, 110)
+        design_cpu, design_gpu = design_temperature_limits(values)
+        configured_cpu = _num(settings.get("alert_cpu_temp"))
+        configured_gpu = _num(settings.get("alert_gpu_temp"))
+        cpu_limit = _setting(settings, "alert_cpu_temp", design_cpu, 50, 115) if configured_cpu and configured_cpu > 0 else design_cpu
+        gpu_limit = _setting(settings, "alert_gpu_temp", design_gpu, 45, 115) if configured_gpu and configured_gpu > 0 else design_gpu
+        self.limits = {"cpu_temp": round(cpu_limit, 1), "gpu_temp": round(gpu_limit, 1)}
         ram_limit = _setting(settings, "alert_memory_percent", 90, 50, 99)
         vram_limit = _setting(settings, "alert_vram_percent", 90, 50, 99)
         disk_free_limit = _setting(settings, "alert_disk_free_percent", 10, 1, 50)
         battery_limit = _setting(settings, "alert_battery_percent", 20, 5, 50)
         network_enabled = settings.get("alert_network_disconnect", True) is not False
+        cooldown = _setting(settings, "alert_cooldown_minutes", DEFAULT_COOLDOWN_MINUTES, 1, 180) * 60.0
         raw = {}
 
         cpu = _num(values.get("cpu_temp"))
@@ -110,7 +138,7 @@ class SystemAlarmCenter:
                 state["active"] = True
                 alert = {"id": key, "severity": severity, "title": title, "value": value, "detail": detail}
                 active.append(alert)
-                if now - state["last_trigger"] >= COOLDOWN_SECONDS:
+                if now - state["last_trigger"] >= cooldown:
                     state["last_trigger"] = now
                     new_alerts.append(alert)
             elif recovered:

@@ -19,6 +19,8 @@ from turzx_screen import TurzxScreen
 
 APP_URL = "http://127.0.0.1:8777/api/status"
 MAX_HOURS = 12  # se ninguém fizer login, não fica rodando para sempre
+DEVICE_WAIT_SECONDS = 15 * 60
+LOCAL_MIN_SECONDS = 2.5
 
 
 def _log(msg):
@@ -37,23 +39,24 @@ def _app_running():
         return False
 
 
-def layout():
+def layout(local=False):
     T = lambda text, y, h, size, color, font: {"type": "text", "text": text, "x": 0, "y": y, "w": 800, "h": h,
                                                  "size": size, "color": color, "font": font, "align": "center"}
     return {"background": {"type": "gradient", "color1": "$bg1", "color2": "$bg2", "direction": "diagonal"},
             "widgets": [
                 T("{time}", 70, 150, 150, "$text", "$font_title"),
                 T("{month}{day}日 {weekday}", 220, 40, 30, "$muted", "$font"),
-                T("正在启动 Windows…", 290, 34, 22, "$accent", "$font"),
+                T("正在启动 TURZX 屏境…" if local else "正在启动 Windows…", 290, 34, 22, "$accent", "$font"),
                 {"type": "bar", "value": "cpu_percent", "x": 200, "y": 350, "w": 400, "h": 8, "color": "$accent"},
                 T("CPU {cpu_percent:.0f}%   ·   RAM {ram_percent:.0f}%", 364, 30, 18, "$muted", "$font"),
                 T("TURZX 屏境 · 作者 Niku", 438, 30, 16, "$muted", "$font"),
             ]}
 
 
-def run():
-    if _app_running():
+def run(local=False):
+    if not local and _app_running():
         return
+    _log("本地软件启动画面任务已启动" if local else "Windows 开机画面任务已启动")
     try:
         with open(CONFIG_PATH, encoding="utf8") as f:
             cfg = json.load(f)
@@ -63,13 +66,13 @@ def run():
     skin = cfg.get("skins", {}).get(st.get("skin")) or {"bg1": "#0e1430", "bg2": "#3a1250", "accent": "#00dcff",
                                                           "text": "#f0f2ff", "muted": "#9aa3cc"}
     size, rot = ROTATIONS.get(st.get("orientation"), ROTATIONS["landscape"])
-    screen = layout()
+    screen = layout(local)
     media = MediaCache(MEDIA_DIR)
     psutil.cpu_percent()
 
-    lcd, deadline = None, time.time() + 120
+    lcd, deadline = None, time.time() + DEVICE_WAIT_SECONDS
     while lcd is None:  # no início do boot a porta USB pode ainda não existir
-        if _app_running() or time.time() > deadline:
+        if ((not local and _app_running()) or time.time() > deadline):
             return
         try:
             lcd = TurzxScreen(st.get("port") or None)
@@ -80,9 +83,15 @@ def run():
     _log("已连接，正在显示开机画面")
     old = None
     end = time.time() + MAX_HOURS * 3600
+    shown_at = None
     try:
         lcd.stop_media()
-        while time.time() < end and not _app_running():
+        while time.time() < end:
+            if local:
+                if shown_at is not None and time.time() - shown_at >= LOCAL_MIN_SECONDS and _app_running():
+                    break
+            elif _app_running():
+                break
             now = datetime.now()
             values = {"time": now.strftime("%H:%M"), "weekday": DAYS[now.weekday()], "day": now.day,
                       "month": MONTHS[now.month - 1], "cpu_percent": psutil.cpu_percent(),
@@ -92,6 +101,7 @@ def run():
             if old is None:
                 lcd.show_full(native)
                 lcd.set_brightness(int(st.get("brightness", 60)))  # acende já com a imagem
+                shown_at = time.time()
             else:
                 for x, y, w, h in dirty_rects(old, native):
                     lcd.show_region(native.crop((x, y, x + w, y + h)), x, y)

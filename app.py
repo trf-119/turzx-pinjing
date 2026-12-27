@@ -10,6 +10,7 @@ import json
 import mimetypes
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -23,7 +24,7 @@ import renderer
 import theme_ops
 import themes
 from engine import Engine, editor_preview_values, save_config
-from paths import DATA_DIR, DEVICE_CACHE, LOG_PATH, MEDIA_DIR, WEB_DIR, ensure_data_dir
+from paths import CONFIG_PATH, DATA_DIR, DEVICE_CACHE, LOG_PATH, MEDIA_DIR, WEB_DIR, ensure_data_dir
 from PIL import Image
 from sensors import CATALOG
 from version import VERSION
@@ -141,15 +142,12 @@ class Handler(BaseHTTPRequestHandler):
         values = engine.sensors.snapshot()
         values.update(engine.weather.values)
         values.update(engine.music.snapshot())
-        values.update(engine.game_assistant.values(time.monotonic()))
-        values.update(engine.steam.values())
         # 单独的网页编辑示例通道；真实 values 与实体屏完全不受影响。
         editor_values = editor_preview_values(values)
         # 音乐分析数值仅供律动绘制与颜色联动内部使用，不再作为可插入变量公开。
         for key in ("music_level", "music_bass", "music_mid", "music_treble"):
             values.pop(key, None)
         return {"status": engine.status, "current": engine.current, "pinned": engine.pinned, "values": values, "editor_values": editor_values,
-                "game_assistant": engine.game_assistant.snapshot(), "steam": engine.steam.snapshot(),
                 "scene_auto": engine.status.get("scene_auto", ""),
                 "wallpaper": engine._wallpaper, "wallpaper_error": engine._wallpaper_error,
                 "video_errors": engine.video_errors, "timing": engine.timing, **STATE}
@@ -329,6 +327,8 @@ class Handler(BaseHTTPRequestHandler):
                 if code != 0:
                     return self._send({"error": f"Windows 拒绝了请求（错误码 {code}）"}, code=500)
                 STATE["boot_task"] = on
+                engine.cfg["settings"]["boot_screen_enabled"] = on
+                save_config(engine.cfg)
                 return self._send({"ok": True})
             if url.path == "/api/skin/use":
                 name = qs.get("name", [""])[0]
@@ -480,7 +480,7 @@ def main():
         sys.exit(autostart.remove_boot_task())
     if "--boot-screen" in args:  # antes do login (tarefa como SYSTEM): só a tela de inicialização
         import bootscreen
-        bootscreen.run()
+        bootscreen.run(local="--local-boot" in args)
         return
     ensure_data_dir()
     autostart.migrate_legacy(DATA_DIR)
@@ -501,11 +501,27 @@ def main():
             return
     if STATE["admin_task"] and STATE["admin"] and autostart.task_outdated():
         autostart.install_task()  # versão anterior tinha atraso de 10 s no login
+    local_boot = None
+    try:
+        with open(CONFIG_PATH, encoding="utf8") as f:
+            if json.load(f).get("settings", {}).get("boot_screen_enabled"):
+                local_boot = subprocess.Popen(
+                    [sys.executable, "--boot-screen", "--local-boot", "--data", DATA_DIR],
+                    creationflags=0x08000000)
+    except (OSError, ValueError, TypeError):
+        local_boot = None
     STATE["boot_task"] = autostart.boot_task_installed()
     engine = Engine()
     engine.cfg["settings"]["autostart"] = STATE["admin_task"] or autostart.is_enabled()
+    if engine.cfg["settings"].get("boot_screen_enabled"):
+        STATE["boot_task"] = True
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()  # avisa a tela de inicialização
+    if local_boot is not None:
+        try:
+            local_boot.wait(timeout=5.0)
+        except subprocess.TimeoutExpired:
+            local_boot.terminate()
     engine.start()  # conecta à tela o quanto antes; o resto da abertura segue em paralelo
     import power
     power.watch(on_off=engine.blank, on_resume=engine.wake)  # desligar/suspender apaga a tela
