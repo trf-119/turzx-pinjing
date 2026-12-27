@@ -67,7 +67,7 @@ def safe_name(name):
 
 
 BACKUP_FORMAT = "turzx-studio-backup"
-BACKUP_MACHINE_KEYS = ("port", "ffmpeg", "lhm_url", "autostart", "turzx_dir")
+BACKUP_MACHINE_KEYS = ("port", "ffmpeg", "lhm_url", "autostart", "turzx_dir", "ai_api_key")
 
 
 def validate_config_structure(source, label="配置"):
@@ -176,8 +176,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send({"version": VERSION, "config": engine.cfg, "catalog": CATALOG, "fonts": renderer.list_fonts(),
                                "media": media_list(), "ffmpeg": bool(engine.media.ffmpeg), **self._status()})
         if path == "/api/config/export":
+            exported = copy.deepcopy(engine.cfg)
+            # 备份可能被转发或上传到仓库；AI 密钥属于本机凭据，不随配置导出。
+            exported.setdefault("settings", {}).pop("ai_api_key", None)
             return self._send({"format": BACKUP_FORMAT, "version": 1, "app_version": VERSION,
-                               "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "config": engine.cfg})
+                               "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "config": exported})
         if path == "/api/debug/fps":
             pm = engine.sensors.fps.presentmon
             return self._send({"running": pm.running, "error": pm.error, **pm.debug})
@@ -256,21 +259,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(engine.test_system_alert())
             if url.path == "/api/ai/theme/generate":
                 try:
-                    payload = json.loads(self._body() or b"{}")
+                    try:
+                        payload = json.loads(self._body() or b"{}")
+                    except (ValueError, UnicodeDecodeError) as exc:
+                        raise ai_theme.AIThemeError("请求不是有效的 JSON") from exc
+                    if not isinstance(payload, dict):
+                        raise ai_theme.AIThemeError("请求格式错误，需要 JSON 对象")
                     proposal = ai_theme.request_proposal(payload.get("prompt", ""), engine.cfg)
                     return self._send({"ok": True, "proposal": proposal})
-                except ai_theme.AIThemeError as exc:
+                except (ai_theme.AIThemeError, ValueError, TypeError) as exc:
                     return self._send({"error": str(exc)}, code=400)
             if url.path == "/api/ai/theme/apply":
                 try:
-                    proposal = json.loads(self._body() or b"{}")
+                    try:
+                        proposal = json.loads(self._body() or b"{}")
+                    except (ValueError, UnicodeDecodeError) as exc:
+                        raise ai_theme.AIThemeError("请求不是有效的 JSON") from exc
                     result = ai_theme.apply_proposal(engine.cfg, proposal)
                     cfg = result.pop("config")
                     engine.update_config(cfg)
                     if isinstance(result.get("index"), int):
                         engine.goto(result["index"])
                     return self._send({"ok": True, "config": engine.cfg, **result})
-                except ai_theme.AIThemeError as exc:
+                except (ai_theme.AIThemeError, ValueError, TypeError) as exc:
                     return self._send({"error": str(exc)}, code=400)
             if url.path == "/api/config/import":
                 body = self._body()

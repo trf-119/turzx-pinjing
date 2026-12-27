@@ -273,7 +273,7 @@ aside::-webkit-scrollbar-thumb, #props::-webkit-scrollbar-thumb { background: #3
 #sources button { margin: 2px 4px; padding: 3px 7px; font-size: 11.5px; }
 footer { text-align: center; padding: 5px 14px; font-size: 11px; color: #74809a; background: #111520; border-top: 1px solid var(--line); letter-spacing: .02em; }
 footer b { color: #6fd5fb; font-weight: 600; }
-+
+
 
 /* ============================================================
    Material / Google 风格工作台（1.6.1）
@@ -461,12 +461,6 @@ footer b { color: #8ab4f8; }
 .playground .check { color: #c4c7c5; }
 .hackerBox { background: #282a2c; border-color: transparent; border-radius: 14px; padding: 10px; }
 .hackerBox b { color: #a8c7fa; font-weight: 500; }
-.eggHint { color: #9aa0a6; }
-.eggGallery { gap: 9px; }
-.eggCard { background: #282a2c; border-color: transparent; border-radius: 16px; padding: 6px; }
-.eggCard:hover { background: #303134; border-color: #5f6368; box-shadow: 0 5px 14px #0007; }
-.eggCard img { border-radius: 11px; border: 0; }
-.eggCard b { color: #e3e3e3; font-weight: 500; font-size: 12px; }
 .eggDialog { background: #282a2c; border-color: #5f6368; border-radius: 28px; padding: 16px; }
 .eggDialog img { border-radius: 18px; border: 0; }
 .eggDialog b { color: #e3e3e3; font-weight: 500; font-size: 18px; }
@@ -494,7 +488,12 @@ footer b { color: #8ab4f8; }
 }
 .themeCard.customAdd .themeBtn:hover { border-color: rgba(100,210,255,.68); background: linear-gradient(155deg, rgba(191,90,242,.17), rgba(100,210,255,.09)); }
 .themeCard.customAdd .themeBtn b { color: #d9c7ff; padding-right: 0; }
+.aiThemeAdd .themeBtn b { white-space: nowrap; overflow: visible; overflow-wrap: normal; word-break: normal; font-size: 12px; letter-spacing: -.015em; }
 .themeCard.customAdd .themeBtn small { color: #a9a1bb; }
+.themeGroupTitle { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 7px 2px 0; padding-top: 13px; border-top: 1px solid rgba(149, 170, 214, .15); }
+.themeGroupTitle b { color: #e4edfb; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.themeGroupTitle b::before { content: "✦"; margin-right: 6px; color: #bda7ff; font-size: 10px; }
+.themeGroupTitle small { margin-left: auto; color: #7d91b0; font-size: 9.5px; }
 
 /* 自定义主题屏幕收集器 */
 .copyScreenDialog { width: min(840px, 94vw); max-height: 88vh; display: flex; flex-direction: column; padding: 20px; }
@@ -586,23 +585,6 @@ footer b { color: #8ab4f8; }
 .alertCenterFoot { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
 .alertCenterFoot small { min-width: 0; flex: 1; color: #9f8c8a; font-size: 8.8px; line-height: 1.45; }
 .alertCenterFoot button { flex: none; width: auto; height: 26px; margin: 0; padding: 0 9px; border-color: rgba(255,69,58,.42); border-radius: 8px; background: rgba(255,59,48,.15); color: #ffd1cc; font-size: 10px; }
-.aiThemeFold { border-color: rgba(191,90,242,.25); }
-.aiThemePanel label { display: block; margin: 8px 0 0; color: #a8a2c4; font-size: 9.5px; }
-.aiThemePanel input, .aiThemePanel textarea { width: 100%; margin-top: 4px; padding: 7px 8px; border: 1px solid rgba(151,134,218,.25); border-radius: 9px; background: rgba(8,14,28,.48); color: #e8e4ff; font-size: 10.5px; }
-.aiThemePanel textarea { resize: vertical; line-height: 1.5; }
-.aiThemeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.aiThemePrivacy { margin: 8px 0 0; color: #7e829b; font-size: 9px; line-height: 1.5; }
-.aiThemeActions { margin-top: 8px; gap: 6px; }
-.aiThemeActions button { padding: 7px 9px; border-radius: 9px; font-size: 10.5px; }
-.aiThemeProposal { margin-top: 9px; padding: 10px; border: 1px solid rgba(100,210,255,.25); border-radius: 12px; background: rgba(10,132,255,.07); }
-.aiProposalHead { display: flex; align-items: center; gap: 8px; }
-.aiProposalHead > span:last-child { min-width: 0; }
-.aiProposalHead b { display: block; color: #e8f3ff; font-size: 12px; }
-.aiProposalHead small { display: block; margin-top: 2px; color: #91a6c1; font-size: 9.2px; line-height: 1.4; }
-.aiProposalSwatches { flex: none; display: grid; grid-template-columns: repeat(2,12px); gap: 2px; }
-.aiProposalSwatches i { width: 12px; height: 12px; border: 1px solid #ffffff33; border-radius: 4px; }
-.aiProposalMeta { margin: 8px 0; color: #9db0c8; font-size: 9.2px; line-height: 1.55; }
-.aiThemeProposal > button { width: 100%; padding: 8px; border-radius: 9px; font-size: 11px; }
 
 /* ============================================================
    工作台信息架构重构：状态顶栏 / 工作区侧栏 / 全局控制与上下文属性
@@ -636,11 +618,11 @@ main { grid-template-columns: 300px minmax(0, 1fr) 318px; }
 .sectionIntro b { color: #f2f2f4; font-size: 12.5px; font-weight: 600; letter-spacing: -.01em; }
 .sectionIntro small { color: #74747d; font-size: 9.5px; }
 .layerIntro { margin-top: 13px; }
-.screenActions { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; margin: 8px 0 10px; }
+.screenActions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; margin: 8px 0 10px; }
 .screenActions button { min-width: 0; padding: 6px 4px; border: 1px solid rgba(255,255,255,.075); border-radius: 9px; background: rgba(255,255,255,.04); color: #b8b8c0; font-size: 10.5px; white-space: nowrap; }
 .screenActions button:hover { border-color: rgba(255,255,255,.17); background: rgba(255,255,255,.085); color: #fff; }
 .screenActions button.danger { color: #e89b94; }
-.screenActions #pinScreen { color: #82caff; }
+.screenActions #pinScreen { grid-column: span 2; color: #82caff; }
 
 /* 可折叠工作区：默认收起低频工具 */
 .sideFold { margin: 9px 0; border: 1px solid rgba(255,255,255,.075); border-radius: 13px; background: rgba(255,255,255,.027); overflow: hidden; }
@@ -900,10 +882,6 @@ aside::-webkit-scrollbar-thumb, #props::-webkit-scrollbar-thumb { background: #3
 .catalog tr:hover td { background: #1a2c46; }
 .banner { background: rgba(239,174,59,.12); color: #ffd58b; border-color: rgba(239,174,59,.23); }
 .banner button { background: #302b21; border-color: #654f2b; color: #ffd58b; }
-.eggHint { color: #8194ae; }
-.eggCard { background: #1a2a43; border-color: #2e435f; box-shadow: 0 4px 13px rgba(2,8,20,.2); }
-.eggCard:hover { background: #213552; border-color: #496786; box-shadow: 0 11px 25px rgba(2,8,20,.32); }
-.eggCard b { color: #dbe6f6; }
 .eggModal { background: rgba(4,10,21,.72); }
 .eggDialog { background: linear-gradient(180deg, #1e2e48, #17253d); border-color: #3b5371; box-shadow: 0 30px 90px rgba(1,5,14,.65); color: #e2ecfa; }
 .eggDialog b { color: #edf3fc; }
@@ -940,4 +918,178 @@ footer b { color: var(--ws-accent); }
 .catalog td:last-child { white-space: nowrap; }
 @media (max-width: 1180px) {
   .selectionCrumb { display: none; }
+}
+
+/* ============================================================
+   对话框与 AI 主题生成器
+   入口位于预设主题列表的自定义区域；弹窗脱离工作台三栏布局，
+   由遮罩层居中承载，避免被工作台的 overflow 裁切。
+   ============================================================ */
+[hidden] { display: none !important; }
+.eggModal {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(3, 8, 19, .76);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(125%);
+  animation: eggBackdropIn .18s ease-out both;
+}
+.eggModal .eggDialog {
+  position: relative; min-width: 0; margin: 0;
+  border: 1px solid rgba(146, 174, 232, .24);
+  color: #eaf2ff;
+  box-shadow: 0 36px 100px rgba(0, 0, 0, .62), 0 8px 24px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .08);
+  animation: eggDialogIn .24s cubic-bezier(.2, .8, .2, 1) both;
+}
+.eggModal .eggClose {
+  position: absolute; top: 18px; right: 18px; z-index: 2;
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 1px solid rgba(164, 186, 228, .16); border-radius: 50%;
+  background: rgba(7, 15, 31, .42); color: #a9bbd8;
+  font-size: 13px; line-height: 1; box-shadow: none;
+}
+.eggModal .eggClose:hover { border-color: rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; transform: none; }
+.eggModal .eggClose:active { transform: scale(.94); }
+.eggModal > .copyScreenDialog {
+  width: min(840px, calc(100vw - 32px)); max-height: min(88vh, 780px);
+  padding: 24px 26px 22px; border-radius: 26px;
+  background: radial-gradient(520px 210px at 8% -12%, rgba(104, 151, 255, .22), transparent 72%), linear-gradient(155deg, #172945, #101b30 58%, #0d1729);
+}
+.eggModal > .copyScreenDialog > b { padding-right: 48px; color: #f4f8ff; font-weight: 600; }
+
+.eggModal > .aiThemeDialog {
+  width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+  overflow: auto; overscroll-behavior: contain; padding: 28px 30px 26px; border-radius: 28px;
+  background:
+    radial-gradient(660px 260px at 12% -12%, rgba(104, 151, 255, .3), transparent 70%),
+    radial-gradient(460px 230px at 106% 4%, rgba(176, 128, 255, .18), transparent 74%),
+    linear-gradient(155deg, #192b49 0%, #111e35 54%, #0d182b 100%);
+  scrollbar-width: thin; scrollbar-color: rgba(148, 176, 230, .35) transparent;
+}
+.aiThemeHeading { display: flex; align-items: center; gap: 13px; padding-right: 48px; }
+.aiThemeMark {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid rgba(205, 218, 255, .32); border-radius: 15px;
+  background: linear-gradient(145deg, #5b9dff 0%, #7874f5 55%, #b58aff 100%);
+  color: #fff; font-size: 21px; line-height: 1;
+  box-shadow: 0 9px 24px rgba(78, 109, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .38);
+}
+.aiThemeHeading small { display: block; margin-bottom: 2px; color: #8fa9d4; font-size: 10px; font-weight: 600; letter-spacing: .12em; }
+.aiThemeDialog .aiThemeHeading b { display: block; margin: 0; color: #f6f9ff; font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
+.eggModal > .aiThemeDialog > .aiThemeLead { max-width: 520px; margin: 13px 0 0; color: #a8bbd9; font-size: 12.5px; line-height: 1.7; }
+.aiThemeDialog .aiThemePanel { margin-top: 20px; }
+.aiThemeSection { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 1px 8px; }
+.aiThemeSection:first-child { margin-top: 0; }
+.aiThemeSection > span { color: #d8e5fb; font-size: 11.5px; font-weight: 600; letter-spacing: .035em; }
+.aiThemeSection > small { color: #7f96b9; font-size: 10px; }
+.aiThemeSection > small b { color: #b8c9e6; font-weight: 500; font-variant-numeric: tabular-nums; }
+.aiThemePanel label { display: block; min-width: 0; margin: 0; color: #9fb2d0; font-size: 10.5px; }
+.aiThemePanel label > span { display: block; margin: 0 0 5px 1px; }
+.aiThemePanel label em { margin-left: 3px; color: #7188ad; font-size: 9.5px; font-style: normal; }
+.aiThemeDialog .aiThemePanel input,
+.aiThemeDialog .aiThemePanel textarea {
+  display: block; width: 100%; margin: 0; padding: 10px 12px;
+  border: 1px solid rgba(150, 176, 224, .19); border-radius: 12px;
+  background: rgba(6, 13, 28, .54); color: #eef5ff;
+  font-size: 12.5px; line-height: 1.55;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18);
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.aiThemeDialog .aiThemePanel input { height: 40px; }
+.aiThemeDialog .aiThemePanel input::placeholder,
+.aiThemeDialog .aiThemePanel textarea::placeholder { color: #62789b; opacity: 1; }
+.aiThemeDialog .aiThemePanel input:hover,
+.aiThemeDialog .aiThemePanel textarea:hover { border-color: rgba(150, 183, 242, .34); }
+.aiThemeDialog .aiThemePanel input:focus,
+.aiThemeDialog .aiThemePanel textarea:focus { outline: 0; border-color: #78b4ff; background: rgba(7, 15, 32, .76); box-shadow: 0 0 0 3px rgba(108, 164, 255, .15); }
+.aiThemeDialog .aiThemePanel input:-webkit-autofill { -webkit-text-fill-color: #eef5ff; box-shadow: 0 0 0 40px #0c182b inset; }
+.aiThemeDialog .aiThemePanel textarea { min-height: 108px; resize: vertical; }
+.aiThemeGrid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 11px; margin-top: 11px; }
+.aiPromptSection { margin-top: 17px; }
+.eggModal .aiThemePrivacy { display: flex; align-items: flex-start; gap: 7px; margin: 11px 1px 0; color: #8296b7; font-size: 10.5px; line-height: 1.55; }
+.aiThemePrivacy > i { flex: none; width: 6px; height: 6px; margin-top: 5px; border-radius: 50%; background: #58d6a4; box-shadow: 0 0 0 3px rgba(88, 214, 164, .12); }
+.aiThemeActions { align-items: center; gap: 8px; margin-top: 16px; }
+.aiThemeActions button { height: 38px; margin: 0; padding: 0 17px; border-radius: 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.aiThemeActions button:not(.primary) { border-color: rgba(155, 180, 225, .18); background: rgba(255, 255, 255, .045); color: #afc0dc; }
+.aiThemeActions button:not(.primary):hover { border-color: rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .09); color: #fff; }
+.aiThemeActions .primary,
+.aiThemeProposal > button.primary {
+  border: 1px solid rgba(185, 211, 255, .3);
+  background: linear-gradient(180deg, #5a9eff 0%, #427ff2 100%); color: #fff;
+  box-shadow: 0 8px 20px rgba(42, 102, 232, .3), inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+.aiThemeActions .primary:hover,
+.aiThemeProposal > button.primary:hover { border-color: rgba(218, 233, 255, .54); background: linear-gradient(180deg, #6daaff 0%, #4c89f7 100%); color: #fff; box-shadow: 0 10px 24px rgba(42, 102, 232, .4), inset 0 1px 0 rgba(255, 255, 255, .28); }
+.aiThemeActions button:disabled,
+.aiThemeProposal > button:disabled { opacity: .48; cursor: wait; filter: saturate(.65); box-shadow: none; transform: none; }
+#aiThemeState { margin: 11px 1px 0; color: #8ea4c6; font-size: 11px; line-height: 1.6; }
+#aiThemeState.warn { color: #ffb5aa; }
+.eggModal .aiThemeProposal {
+  margin-top: 14px; padding: 15px 16px 14px;
+  border: 1px solid rgba(133, 166, 246, .28); border-radius: 18px;
+  background: linear-gradient(145deg, rgba(91, 143, 255, .14), rgba(163, 128, 255, .075));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.aiProposalHead { display: flex; align-items: center; gap: 12px; }
+.aiProposalHead > span:last-child { min-width: 0; flex: 1; }
+.aiProposalSwatches { flex: none; display: grid; grid-template-columns: repeat(2, 21px); gap: 3px; padding: 4px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; background: rgba(5, 11, 24, .42); }
+.aiProposalSwatches i { width: 21px; height: 21px; border: 1px solid rgba(255, 255, 255, .24); border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .17); }
+.aiProposalHead > span:last-child > small:first-child { display: block; margin-bottom: 2px; color: #8fa9d4; font-size: 9.5px; font-weight: 600; letter-spacing: .1em; }
+.aiThemeProposal .aiProposalHead b { display: block; color: #f4f8ff; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.aiThemeProposal .aiProposalHead small:last-child { display: block; margin-top: 3px; color: #a5bbdc; font-size: 11px; line-height: 1.55; }
+.aiProposalMeta { margin: 11px 0 12px; padding-top: 10px; border-top: 1px solid rgba(176, 196, 240, .12); color: #9eb4d5; font-size: 10.5px; line-height: 1.65; word-break: break-word; }
+.aiThemeProposal > button { width: 100%; height: 38px; margin: 0; padding: 0 14px; border-radius: 11px; font-size: 12px; font-weight: 600; }
+
+@keyframes eggBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eggDialogIn { from { opacity: 0; transform: translateY(10px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 560px) {
+  .eggModal { padding: 12px; }
+  .eggModal > .aiThemeDialog { width: 100%; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 22px 18px 20px; border-radius: 24px; }
+  .aiThemeHeading { gap: 11px; }
+  .aiThemeMark { width: 40px; height: 40px; border-radius: 13px; font-size: 19px; }
+  .aiThemeDialog .aiThemeHeading b { font-size: 20px; }
+  .aiThemeGrid { grid-template-columns: 1fr; }
+  .eggModal .eggClose { top: 14px; right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eggModal, .eggModal .eggDialog { animation: none; }
+}
+
+/* 重命名屏幕：轻量聚焦对话框，与 AI 主题弹窗共用遮罩和动效。 */
+.eggModal > .renameScreenDialog {
+  width: min(450px, calc(100vw - 32px)); padding: 26px 28px 24px; border-radius: 25px;
+  background:
+    radial-gradient(420px 190px at 8% -18%, rgba(104, 151, 255, .25), transparent 72%),
+    linear-gradient(155deg, #192b49, #111e35 58%, #0d182b);
+}
+.renameScreenHeading { display: flex; align-items: center; gap: 12px; padding-right: 44px; }
+.renameScreenMark {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+  border: 1px solid rgba(193, 216, 255, .3); border-radius: 14px;
+  background: linear-gradient(145deg, #5b9dff, #7476f5); color: #fff;
+  font-size: 18px; line-height: 1; box-shadow: 0 8px 20px rgba(67, 102, 235, .3), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.renameScreenHeading small { display: block; margin-bottom: 1px; color: #8fa9d4; font-size: 9.5px; font-weight: 600; letter-spacing: .1em; }
+.eggDialog .renameScreenHeading b { display: block; margin: 0; color: #f6f9ff; font-size: 20px; font-weight: 650; line-height: 1.25; }
+.eggModal .renameScreenLead { margin: 13px 0 17px; color: #9fb4d3; font-size: 12px; line-height: 1.65; }
+.renameScreenField { display: block; color: #b7c9e4; font-size: 11px; }
+.renameScreenField > span { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 6px; }
+.renameScreenField small { color: #7089ad; font-size: 10px; }
+.renameScreenField small b { color: #a9c0e3; font-weight: 500; font-variant-numeric: tabular-nums; }
+.renameScreenDialog input {
+  display: block; width: 100%; height: 43px; padding: 0 13px; border: 1px solid rgba(150, 176, 224, .22); border-radius: 12px;
+  background: rgba(6, 13, 28, .58); color: #f1f6ff; font-size: 13.5px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .2);
+}
+.renameScreenDialog input::placeholder { color: #62789b; }
+.renameScreenDialog input:focus { outline: 0; border-color: #78b4ff; background: rgba(7, 15, 32, .78); box-shadow: 0 0 0 3px rgba(108, 164, 255, .15); }
+.eggModal .renameScreenError { margin: 8px 1px 0; color: #ffb5aa; font-size: 11px; }
+.renameScreenActions { justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.renameScreenActions button { height: 36px; margin: 0; padding: 0 18px; border-radius: 11px; font-size: 12px; font-weight: 600; }
+.renameScreenActions button:not(.primary) { border-color: rgba(155, 180, 225, .18); background: rgba(255, 255, 255, .045); color: #afc0dc; }
+.renameScreenActions button:not(.primary):hover { border-color: rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .09); color: #fff; }
+.renameScreenActions .primary { border-color: rgba(185, 211, 255, .3); background: linear-gradient(180deg, #5a9eff, #427ff2); color: #fff; box-shadow: 0 8px 20px rgba(42, 102, 232, .3), inset 0 1px 0 rgba(255, 255, 255, .24); }
+.renameScreenActions .primary:hover { border-color: rgba(218, 233, 255, .54); background: linear-gradient(180deg, #6daaff, #4c89f7); color: #fff; }
+@media (max-width: 560px) {
+  .eggModal > .renameScreenDialog { width: 100%; padding: 22px 18px 20px; border-radius: 23px; }
 }

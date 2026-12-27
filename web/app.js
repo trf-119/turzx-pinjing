@@ -826,7 +826,14 @@ async function initLayouts() {
   themeCatalog = await fetch("/api/preset_themes").then((r) => r.json());
   updateCurrentThemeName();
   const list = themeCatalog;
+  let customGroupOpen = false;
+  const openCustomGroup = () => {
+    if (customGroupOpen) return;
+    customGroupOpen = true;
+    box.append(el("div", { class: "themeGroupTitle" }, el("b", {}, "自定义主题"), el("small", {}, "AI 生成 · 复制屏幕 · 自由命名")));
+  };
   list.forEach((l) => {
+    if (l.custom) openCustomGroup();
     const isActive = activePresetTheme() === l.id;
     const apply = el("button", { class: "themeBtn", title: l.name + "\n" + (l.description || "") + "\n包含屏幕：" + l.screens.join("、"), onclick: async () => {
       await applyPresetTheme(l.id);
@@ -874,9 +881,13 @@ async function initLayouts() {
     if (l.custom) card.append(el("div", { class: "themeActions" }, ...actions)); else card.append(...actions);
     box.append(card);
   });
+  openCustomGroup();
   box.append(el("div", { class: "themeCard custom customAdd" },
     el("button", { class: "themeBtn", type: "button", title: "新建自定义主题，可继续从其他主题复制屏幕", onclick: createCustomTheme },
       el("b", {}, "＋ 自定义主题"), el("small", {}, "从当前主题复制起点，可收集其他屏幕"))));
+  box.append(el("div", { class: "themeCard customAdd aiThemeAdd" },
+    el("button", { class: "themeBtn", type: "button", title: "用自然语言生成自定义主题", onclick: openAiThemeModal },
+      el("b", {}, "✦ AI 主题生成器"), el("small", {}, "描述风格，加入你的自定义主题"))));
 }
 
 async function createCustomTheme() {
@@ -1181,11 +1192,29 @@ function syncSettingsControls() {
   if ($("#triggerSummary")) $("#triggerSummary").textContent = enabledTriggers === 2 ? "全部开启" : enabledTriggers === 1 ? "已开启 1 项" : "已关闭";
 }
 
+function openAiThemeModal() {
+  const modal = $("#aiThemeModal"); if (!modal) return;
+  modal.hidden = false;
+  if (!aiProposal) {
+    $("#aiThemeProposal").hidden = true; $("#aiCancelProposal").hidden = true;
+    $("#aiThemeState").className = "muted"; $("#aiThemeState").textContent = "尚未生成。AI 只提出配色与版式方案，不直接写入配置。";
+  }
+  modal.scrollTop = 0;
+  setTimeout(() => ($("#aiEndpoint").value.trim() ? $("#aiThemePrompt") : $("#aiEndpoint"))?.focus(), 40);
+}
+function closeAiThemeModal() { const modal = $("#aiThemeModal"); if (modal) modal.hidden = true; }
+$("#aiThemeClose")?.addEventListener("click", closeAiThemeModal);
+$("#aiThemeModal")?.addEventListener("click", (e) => { if (e.target.id === "aiThemeModal") closeAiThemeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#aiThemeModal").hidden) closeAiThemeModal(); });
+const syncAiPromptCount = () => { if ($("#aiPromptCount")) $("#aiPromptCount").textContent = String($("#aiThemePrompt").value.length); };
+$("#aiThemePrompt")?.addEventListener("input", syncAiPromptCount);
+syncAiPromptCount();
 $("#aiGenerateTheme")?.addEventListener("click", async () => {
   const state = $("#aiThemeState"), button = $("#aiGenerateTheme");
   const prompt = ($("#aiThemePrompt").value || "").trim();
   if (prompt.length < 4) { state.className = "warn"; state.textContent = "请先输入至少 4 个字的主题描述。"; return; }
-  if (!(await flushPendingSave())) return;
+  if (!(await flushPendingSave())) { state.className = "warn"; state.textContent = "连接设置保存失败，请稍后重试。"; return; }
+  aiProposal = null; $("#aiThemeProposal").hidden = true; $("#aiCancelProposal").hidden = true;
   button.disabled = true; state.className = "muted"; state.textContent = "AI 正在构思主题与配色，请稍候…";
   try {
     const r = await fetch("/api/ai/theme/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) }).then((x) => x.json());
@@ -1198,7 +1227,8 @@ $("#aiGenerateTheme")?.addEventListener("click", async () => {
     const base = themeCatalog.find((x) => x.id === aiProposal.base_theme)?.name || aiProposal.base_theme;
     $("#aiProposalMeta").textContent = `基础版式：${base} · 标题字体：${aiProposal.font_title} · 数字字体：${aiProposal.font_num}${aiProposal.effect_style ? " · 追加动态：" + aiProposal.effect_style : ""}`;
     $("#aiThemeProposal").hidden = false; $("#aiCancelProposal").hidden = false;
-    state.className = "muted"; state.textContent = "提案已通过色值、字体与效果白名单校验，请预览后决定是否应用。";
+    state.className = "muted"; state.textContent = "提案已通过色值、字体与效果白名单校验，确认配色与版式后再应用。";
+    requestAnimationFrame(() => $("#aiThemeProposal").scrollIntoView({ block: "nearest", behavior: "smooth" }));
   } catch (e) { state.className = "warn"; state.textContent = `生成失败：${e.message || e}`; }
   finally { button.disabled = false; }
 });
@@ -1218,7 +1248,7 @@ $("#aiApplyTheme")?.addEventListener("click", async () => {
     cfg = r.config; lastSaved = JSON.stringify(cfg); aiProposal = null;
     $("#aiThemeProposal").hidden = true; $("#aiCancelProposal").hidden = true;
     renderSkins(cfg.settings.skin); renderScreens(); await initLayouts(); selectScreen(r.index); renderAll();
-    state.className = "muted"; state.textContent = `已创建并应用 AI 主题“${r.theme_name}”，共 ${cfg.custom_themes[r.id].screens?.length || "整套"} 屏幕。`;
+    closeAiThemeModal();
   } catch (e) { state.className = "warn"; state.textContent = `应用失败：${e.message || e}`; }
   finally { button.disabled = false; }
 });
@@ -1311,6 +1341,35 @@ const moveScreen = (d) => {
   const j = sel + d; if (j < 0 || j >= cfg.screens.length) return;
   [cfg.screens[sel], cfg.screens[j]] = [cfg.screens[j], cfg.screens[sel]]; selectScreen(j); save();
 };
+function syncRenameScreenCount() {
+  if ($("#renameScreenCount")) $("#renameScreenCount").textContent = String(Array.from($("#renameScreenInput").value).length);
+}
+function closeRenameScreenModal() { const m = $("#renameScreenModal"); if (m) m.hidden = true; }
+function openRenameScreenModal() {
+  const s = screen(), modal = $("#renameScreenModal"); if (!s || !modal) return;
+  $("#renameScreenInput").value = String(s.name || `屏幕 ${sel + 1}`);
+  $("#renameScreenError").hidden = true;
+  modal.hidden = false; syncRenameScreenCount();
+  setTimeout(() => { const input = $("#renameScreenInput"); input.focus(); input.select(); }, 40);
+}
+function submitRenameScreen() {
+  const s = screen(), input = $("#renameScreenInput"), error = $("#renameScreenError"); if (!s) return;
+  const oldName = String(s.name || `屏幕 ${sel + 1}`).trim();
+  const name = input.value.replace(/\s+/g, " ").trim();
+  const invalid = !name ? "屏幕名称不能为空。" : Array.from(name).length > 32 ? "屏幕名称最多 32 个字符。" : "";
+  if (invalid) { error.textContent = invalid; error.hidden = false; input.focus(); return; }
+  if (name === oldName && s.name === name) { closeRenameScreenModal(); return; }
+  s.name = name; closeRenameScreenModal(); save(); renderScreens(); renderAll(); initLayouts();
+}
+$("#renameScreen").addEventListener("click", openRenameScreenModal);
+$("#renameScreenInput").addEventListener("input", () => { $("#renameScreenError").hidden = true; syncRenameScreenCount(); });
+$("#renameScreenInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submitRenameScreen(); } });
+$("#renameScreenConfirm").addEventListener("click", submitRenameScreen);
+$("#renameScreenCancel").addEventListener("click", closeRenameScreenModal);
+$("#renameScreenClose").addEventListener("click", closeRenameScreenModal);
+$("#renameScreenModal").addEventListener("click", (e) => { if (e.target.id === "renameScreenModal") closeRenameScreenModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#renameScreenModal").hidden) closeRenameScreenModal(); });
+syncRenameScreenCount();
 $("#upScreen").addEventListener("click", () => moveScreen(-1));
 $("#downScreen").addEventListener("click", () => moveScreen(1));
 $("#pinScreen").addEventListener("click", async () => {

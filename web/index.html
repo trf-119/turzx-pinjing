@@ -37,6 +37,7 @@
       <ul id="screenList" class="list"></ul>
       <div class="screenActions">
         <button id="addScreen">+ 新建</button>
+        <button id="renameScreen" title="重命名当前屏幕">重命名</button>
         <button id="dupScreen">复制</button>
         <button id="delScreen" class="danger">删除</button>
         <button id="upScreen">↑</button>
@@ -125,25 +126,6 @@
         <label class="alertNetworkCheck"><input id="alertNetworkDisconnect" type="checkbox"> 网络断开超过 5 秒时提醒</label>
         <div class="alertCenterFoot"><small id="systemAlertState">温度默认跟随硬件设计上限；恢复后自动解除，同一警报在设定间隔内不重复弹窗。</small><button id="systemAlertTest" type="button">测试警报</button></div>
       </div>
-      <details class="sideFold aiThemeFold">
-        <summary><span><b>AI 生成主题</b><small>自然语言生成配色、字体、动态效果与整套屏幕</small></span><i>实验功能</i></summary>
-        <div class="foldBody aiThemePanel">
-          <label>接口地址<input id="aiEndpoint" type="url" placeholder="http://127.0.0.1:11434/v1/chat/completions" autocomplete="off"></label>
-          <div class="aiThemeGrid">
-            <label>模型<input id="aiModel" placeholder="qwen2.5:7b" autocomplete="off"></label>
-            <label>API Key<input id="aiApiKey" type="password" placeholder="本地 Ollama 可留空" autocomplete="new-password"></label>
-          </div>
-          <label>主题描述<textarea id="aiThemePrompt" maxlength="500" rows="3" placeholder="例如：深海蓝紫极光、水晶般通透、带动态星点，适合安静的游戏副屏"></textarea></label>
-          <p class="aiThemePrivacy">支持 OpenAI 兼容接口与本地 Ollama。Key 仅保存在本机配置；生成结果先校验与预览，确认后才会创建主题。</p>
-          <div class="row aiThemeActions"><button id="aiGenerateTheme" class="primary">生成主题提案</button><button id="aiCancelProposal" hidden>取消提案</button></div>
-          <p id="aiThemeState" class="muted">尚未生成。AI 只提出配色与版式方案，不直接写入配置。</p>
-          <div id="aiThemeProposal" class="aiThemeProposal" hidden>
-            <div class="aiProposalHead"><span class="aiProposalSwatches" id="aiProposalSwatches"></span><span><b id="aiProposalName"></b><small id="aiProposalDesc"></small></span></div>
-            <div class="aiProposalMeta" id="aiProposalMeta"></div>
-            <button id="aiApplyTheme" class="primary">应用为自定义主题</button>
-          </div>
-        </div>
-      </details>
       <details class="sideFold triggerFold" open>
         <summary><span><b>自动触发</b><small>音乐与游戏场景自动切屏</small></span><i id="triggerSummary">已开启</i></summary>
         <div class="playground foldBody"><div class="triggerSettings">
@@ -165,7 +147,7 @@
         <h4>运行状态</h4><div id="sources" class="muted sourceList"></div>
       </div></details>
       <details class="sideFold"><summary><span><b>配置备份</b><small>导出或恢复主题、布局与设置</small></span></summary><div class="playground backupBox foldBody">
-        <p class="muted backupHelp">备份主题、皮肤、自建屏幕、控件布局和设置。导出文件不包含上传的视频/字体；导入前会自动备份当前配置，并保留本机串口、ffmpeg、温度源和开机启动设置。</p>
+        <p class="muted backupHelp">备份主题、皮肤、自建屏幕、控件布局和设置。导出文件不包含上传的视频、字体和 AI 密钥；导入前会自动备份当前配置，并保留本机串口、ffmpeg、温度源、AI 密钥和开机启动设置。</p>
         <div class="row backupActions"><button id="exportConfig">导出配置备份</button><label class="upload uploadSmall">导入并恢复配置<input id="importConfig" type="file" accept=".json,application/json"></label></div>
         <p id="backupState" class="muted">可随时导出备份；跨电脑恢复时请确认新电脑已配置硬件数据源。</p>
       </div></details>
@@ -225,6 +207,41 @@
     <div class="copyScreenTools"><button id="copyScreenAll" type="button">全选</button><button id="copyScreenClear" type="button">清空</button><span id="copyScreenCount" class="muted"></span></div>
     <div id="copyScreenList" class="copyScreenList"></div>
     <div class="row copyScreenActions"><button id="copyScreenCancel" type="button">取消</button><button id="copyScreenConfirm" type="button" class="primary">复制所选屏幕</button></div>
+  </div>
+</div>
+<div id="renameScreenModal" class="eggModal renameScreenModal" hidden role="dialog" aria-modal="true" aria-label="重命名屏幕">
+  <div class="eggDialog renameScreenDialog">
+    <button id="renameScreenClose" class="eggClose" type="button" aria-label="关闭重命名" title="关闭">✕</button>
+    <div class="renameScreenHeading"><span class="renameScreenMark" aria-hidden="true">✎</span><div><small>自定义主题</small><b>重命名屏幕</b></div></div>
+    <p class="renameScreenLead">设置一个容易识别的名称，会同步用于屏幕列表、轮播、复制与触发选择。</p>
+    <label class="renameScreenField"><span>屏幕名称<small><b id="renameScreenCount">0</b> / 32</small></span><input id="renameScreenInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如：战斗中心"></label>
+    <p id="renameScreenError" class="renameScreenError" hidden></p>
+    <div class="row renameScreenActions"><button id="renameScreenCancel" type="button">取消</button><button id="renameScreenConfirm" class="primary" type="button">保存名称</button></div>
+  </div>
+</div>
+<div id="aiThemeModal" class="eggModal aiThemeModal" hidden role="dialog" aria-modal="true" aria-label="AI 生成自定义主题">
+  <div class="eggDialog aiThemeDialog">
+    <button id="aiThemeClose" class="eggClose" type="button" aria-label="关闭 AI 主题生成器" title="关闭">✕</button>
+    <div class="aiThemeHeading"><span class="aiThemeMark" aria-hidden="true">✦</span><div><small>自定义主题工作坊</small><b>AI 主题生成器</b></div></div>
+    <p class="aiThemeLead">描述你想要的风格，AI 先提出配色、字体与版式方案。确认后生成一整套独立的自定义主题。</p>
+    <div class="aiThemePanel">
+      <div class="aiThemeSection"><span>连接模型</span><small>本机运行或云端接口</small></div>
+      <label class="aiFieldWide"><span>接口地址</span><input id="aiEndpoint" type="url" placeholder="例如 http://127.0.0.1:11434/v1/chat/completions" autocomplete="off" spellcheck="false"></label>
+      <div class="aiThemeGrid">
+        <label><span>模型</span><input id="aiModel" placeholder="例如 qwen2.5:7b" autocomplete="off" spellcheck="false"></label>
+        <label><span>API Key <em>可选</em></span><input id="aiApiKey" type="password" placeholder="本地 Ollama 可留空" autocomplete="new-password"></label>
+      </div>
+      <div class="aiThemeSection aiPromptSection"><span>描述风格</span><small><b id="aiPromptCount">0</b> / 500</small></div>
+      <label><textarea id="aiThemePrompt" maxlength="500" rows="4" placeholder="例如：深海蓝紫极光、水晶般通透、带动态星点，适合安静的游戏副屏"></textarea></label>
+      <p class="aiThemePrivacy"><i aria-hidden="true"></i>支持 OpenAI 兼容接口与本地 Ollama。密钥只保存在本机，未配置接口时不会发出任何请求。</p>
+      <div class="row aiThemeActions"><button id="aiGenerateTheme" class="primary" type="button">生成主题提案</button><button id="aiCancelProposal" type="button" hidden>取消提案</button></div>
+      <p id="aiThemeState" class="muted">尚未生成。AI 只提出配色与版式方案，不直接写入配置。</p>
+      <div id="aiThemeProposal" class="aiThemeProposal" hidden>
+        <div class="aiProposalHead"><span class="aiProposalSwatches" id="aiProposalSwatches" aria-hidden="true"></span><span><small>主题提案</small><b id="aiProposalName"></b><small id="aiProposalDesc"></small></span></div>
+        <div class="aiProposalMeta" id="aiProposalMeta"></div>
+        <button id="aiApplyTheme" class="primary" type="button">添加到自定义主题并应用</button>
+      </div>
+    </div>
   </div>
 </div>
 <script src="app.js"></script>

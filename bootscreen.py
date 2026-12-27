@@ -47,8 +47,10 @@ def layout(local=False):
                 T("{time}", 70, 150, 150, "$text", "$font_title"),
                 T("{month}{day}日 {weekday}", 220, 40, 30, "$muted", "$font"),
                 T("正在启动 TURZX 屏境…" if local else "正在启动 Windows…", 290, 34, 22, "$accent", "$font"),
-                {"type": "bar", "value": "cpu_percent", "x": 200, "y": 350, "w": 400, "h": 8, "color": "$accent"},
-                T("CPU {cpu_percent:.0f}%   ·   RAM {ram_percent:.0f}%", 364, 30, 18, "$muted", "$font"),
+                {"type": "bar", "value": "boot_progress", "x": 200, "y": 350, "w": 400, "h": 8,
+                 "color": "$accent", "bg": "#ffffff22", "min": 0, "max": 100, "radius": 4},
+                T("启动 {boot_progress:.0f}% · 已用时 {boot_elapsed:.0f} 秒   ·   CPU {cpu_percent:.0f}%   ·   RAM {ram_percent:.0f}%",
+                  364, 30, 18, "$muted", "$font"),
                 T("TURZX 屏境 · 作者 Niku", 438, 30, 16, "$muted", "$font"),
             ]}
 
@@ -57,6 +59,7 @@ def run(local=False):
     if not local and _app_running():
         return
     _log("本地软件启动画面任务已启动" if local else "Windows 开机画面任务已启动")
+    task_started = time.monotonic()
     try:
         with open(CONFIG_PATH, encoding="utf8") as f:
             cfg = json.load(f)
@@ -87,15 +90,16 @@ def run(local=False):
     try:
         lcd.stop_media()
         while time.time() < end:
-            if local:
-                if shown_at is not None and time.time() - shown_at >= LOCAL_MIN_SECONDS and _app_running():
-                    break
-            elif _app_running():
-                break
+            app_ready = _app_running()
+            completing = app_ready and (not local or (shown_at is not None and time.time() - shown_at >= LOCAL_MIN_SECONDS))
             now = datetime.now()
+            elapsed = max(0.0, time.monotonic() - task_started)
+            # 启动阶段随时间推进到 95%；主程序真正就绪后再填满到 100%。
+            boot_progress = 100.0 if completing else min(95.0, 5.0 + elapsed / 75.0 * 90.0)
             values = {"time": now.strftime("%H:%M"), "weekday": DAYS[now.weekday()], "day": now.day,
                       "month": MONTHS[now.month - 1], "cpu_percent": psutil.cpu_percent(),
-                      "ram_percent": psutil.virtual_memory().percent}
+                      "ram_percent": psutil.virtual_memory().percent,
+                      "boot_progress": boot_progress, "boot_elapsed": elapsed}
             frame = renderer.render(screen, size, renderer.Context(values, {}, [], skin, media))
             native = frame.rotate(rot, expand=True) if rot else frame
             if old is None:
@@ -106,7 +110,11 @@ def run(local=False):
                 for x, y, w, h in dirty_rects(old, native):
                     lcd.show_region(native.crop((x, y, x + w, y + h)), x, y)
             old = native
-            time.sleep(1)
+            if completing:
+                _log("启动完成，进度条已填满")
+                time.sleep(.45)
+                break
+            time.sleep(.25)
         _log("主程序已打开，正在移交副屏")
     except Exception as e:
         _log(f"错误：{e}")

@@ -12,6 +12,7 @@ import screen_bg
 import theme_ops
 import themes
 from themes import D
+from version import VERSION
 
 ALLOWED_EFFECTS = ("aurora", "grid", "scanbeam", "motes", "fireflies", "embers", "sparkles",
                    "starfield", "neon_rails", "hex", "dot_matrix")
@@ -46,11 +47,6 @@ def _luminance(color):
 def _contrast(a, b):
     x, y = sorted((_luminance(a), _luminance(b)), reverse=True)
     return (x + .05) / (y + .05)
-
-
-def _safe_color(value, fallback):
-    color, alpha = _rgb(value, fallback)
-    return _hex(color, alpha if len(str(value or "").strip()) == 9 else "")
 
 
 def _recolor_decor(items, accent, accent2):
@@ -113,7 +109,9 @@ def sanitize_proposal(data, cfg):
     palette_in = data.get("palette") if isinstance(data.get("palette"), dict) else {}
     palette = {}
     for key in PALETTE_KEYS:
-        palette[key] = _safe_color(palette_in.get(key), base_skin.get(key, "#101522"))
+        color, alpha = _rgb(palette_in.get(key), base_skin.get(key, "#101522"))
+        # 只有面板允许透明度；强调色、文字色保持 #RRGGBB，后续拼接透明度后缀才可靠。
+        palette[key] = _hex(color, alpha if key == "panel" else "")
     bg, _ = _rgb(palette["bg1"], "#101522")
     text, _ = _rgb(palette["text"], "#F5F5F7")
     muted, _ = _rgb(palette["muted"], "#A0A6B5")
@@ -123,8 +121,6 @@ def sanitize_proposal(data, cfg):
         text, _ = _rgb(palette["text"], palette["text"])
     if _contrast(bg, muted) < 3.0:
         palette["muted"] = "#B9C0CE" if _luminance(bg) < .35 else "#4B5563"
-    panel, alpha = _rgb(palette["panel"], base_skin.get("panel", "#101522D9"))
-    palette["panel"] = _hex(panel, alpha)
     fonts = _available_fonts()
     font_title = str(data.get("font_title") or "")
     font_num = str(data.get("font_num") or "")
@@ -141,7 +137,7 @@ def sanitize_proposal(data, cfg):
 def _endpoint(settings):
     endpoint = str(settings.get("ai_endpoint") or "").strip()
     if not endpoint:
-        raise AIThemeError("请先在设置中填写 Ollama 或 OpenAI 兼容接口地址")
+        raise AIThemeError("请先在“自定义主题 → AI 主题生成器”中填写 Ollama 或 OpenAI 兼容接口地址")
     parsed = urlparse(endpoint)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         raise AIThemeError("AI 接口地址必须是有效的 http/https URL")
@@ -169,11 +165,11 @@ def request_proposal(prompt, cfg, timeout=90):
     endpoint = _endpoint(settings)
     model = str(settings.get("ai_model") or "").strip()
     if not model:
-        raise AIThemeError("请先在设置中填写 AI 模型名称")
+        raise AIThemeError("请先在“自定义主题 → AI 主题生成器”中填写 AI 模型名称")
     payload = {"model": model, "temperature": 0.65, "stream": False,
                "messages": [{"role": "system", "content": "只输出严格 JSON，不添加 Markdown 代码块。"},
                             {"role": "user", "content": _prompt(prompt, cfg)}]}
-    headers = {"Content-Type": "application/json", "User-Agent": "TURZX-Pinjing/1.3"}
+    headers = {"Content-Type": "application/json", "User-Agent": f"TURZX-Pinjing/{VERSION}"}
     api_key = str(settings.get("ai_api_key") or "").strip()
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
@@ -196,10 +192,10 @@ def request_proposal(prompt, cfg, timeout=90):
     text = re.sub(r"\s*\x60\x60\x60$", "", text)
     try:
         data = json.loads(text)
-    except ValueError:
+    except ValueError as first_error:
         match = re.search(r"\{[\s\S]*\}", text)
         if not match:
-            raise AIThemeError("AI 没有返回有效 JSON")
+            raise AIThemeError("AI 没有返回有效 JSON") from first_error
         try:
             data = json.loads(match.group(0))
         except ValueError as exc:
@@ -227,8 +223,10 @@ def apply_proposal(cfg, raw_proposal):
     skin["font_title"], skin["font_num"] = proposal["font_title"], proposal["font_num"]
     skin["decor"] = _recolor_decor(skin.get("decor"), proposal["palette"]["accent"], proposal["palette"]["accent2"])
     effect = proposal["effect_style"]
+    effect_widget = _effect_widget(effect, proposal["palette"]["accent"], proposal["palette"]["accent2"]) if effect else None
     if effect and not any(d.get("style") == effect for d in skin["decor"] if isinstance(d, dict)):
-        skin["decor"].append(_effect_widget(effect, proposal["palette"]["accent"], proposal["palette"]["accent2"]))
+        # 供该自定义主题里没有独立背景装饰的新建屏幕使用。
+        skin["decor"].append(copy.deepcopy(effect_widget))
     cfg["skins"][skin_name] = skin
     for screen in cfg.get("screens", []):
         owner = screen.get("theme_id")
@@ -240,14 +238,20 @@ def apply_proposal(cfg, raw_proposal):
         clone.pop("theme_role", None)
         clone.update(theme_id=cid, preset_id=f"{cid}_{source.get('preset_id') or i}", preset_version=1,
                      skin=skin_name, enabled=True)
-        role = screen_bg.role_for_theme(base, source.get("name", "")) if hasattr(screen_bg, "role_for_theme") else source.get("theme_role", "status")
-        screen_bg.apply_screen_background(clone, base, role, f"ai_{cid}_{i}")
+        role = source.get("theme_role", "status")
+        screen_bg.apply_screen_background(clone, base, role, f"ai_{cid}_{i}", base_palette=proposal["palette"])
+        if effect_widget:
+            # 带 bg_decor 的屏幕会忽略皮肤级装饰，因此追加动效必须写入每屏自己的背景层。
+            layer = clone.get("bg_decor")
+            if not isinstance(layer, list):
+                layer = clone["bg_decor"] = []
+            if not any(d.get("style") == effect and d.get("animated") for d in layer if isinstance(d, dict)):
+                layer.append(copy.deepcopy(effect_widget))
         clones.append(clone)
     if not clones:
         raise AIThemeError("基础主题没有可用屏幕")
     cfg["custom_themes"][cid] = {"name": name, "skin": skin_name, "created": int(time.time()),
-                                 "description": proposal["description"], "ai_generated": True, "base_theme": base,
-                                 "prompt": proposal.get("prompt", "")}
+                                 "description": proposal["description"], "ai_generated": True, "base_theme": base}
     cfg["settings"]["skin"] = skin_name
     cfg["settings"]["active_theme_id"] = cid
     start = len(cfg["screens"])
