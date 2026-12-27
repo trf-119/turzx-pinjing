@@ -156,6 +156,7 @@ def _friendly_app(app_id):
     known = (("cloudmusic", "网易云音乐"), ("qqmusic", "QQ 音乐"), ("kugou", "酷狗音乐"),
              ("kuwo", "酷我音乐"), ("spotify", "Spotify"), ("potplayer", "PotPlayer"),
              ("zunemusic", "媒体播放器"), ("music.ui", "Groove 音乐"), ("itunes", "iTunes"),
+             ("applemusic", "Apple Music"), ("musicbee", "MusicBee"),
              ("msedge", "Microsoft Edge"), ("chrome", "Google Chrome"), ("firefox", "Firefox"),
              ("vlc", "VLC"), ("foobar", "foobar2000"))
     for part, name in known:

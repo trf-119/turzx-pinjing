@@ -58,6 +58,10 @@ TARGET_FPS = 30  # TURZX 五英寸副屏的最佳刷新节拍，不再暴露容�
 _VALUE_VIS_TYPES = ("gauge", "graph", "bar")
 _VALUE_VIS_PRIORITY = {"gauge": 0, "graph": 1, "bar": 2}
 _DUPLICATE_TREND_TO_TEMP = {"cpu_percent": "cpu_temp", "gpu_percent": "gpu_temp"}
+# 只有这些真正的音乐播放器可以触发音乐屏。系统回环中的游戏、视频、提示音不再作为
+# “其它音乐”的判定依据；声卡回环只负责绘制音乐律动和控制律动颜色。
+MUSIC_PLAYER_NAMES = ("网易云音乐", "QQ 音乐", "酷狗音乐", "酷我音乐", "Spotify", "媒体播放器",
+                      "Groove 音乐", "iTunes", "Apple Music", "MusicBee", "foobar2000")
 
 
 def orientation_mode(value):
@@ -1566,18 +1570,19 @@ class Engine:
                 if any(k in (s.get("name") or "") for k in words):
                     return i
             return None
-        # 游戏联动由 _update_game_auto 独立处理；这里只判断真实音乐播放并选择当前音乐屏。
-        ms = self.music.snapshot()
+        # 游戏联动由 _update_game_auto 独立处理；这里只认真实音乐播放器的官方播放状态。
+        # 不能把声卡回环当作“正在放音乐”：游戏音效、视频、语音和提示音同样会被采集到。
         media = self.sensors.media.snapshot()
         media_status = str(media.get("media_status") or "")
         media_app = str(media.get("media_app") or "")
         media_playing = media_status in ("播放中", "正在播放", "Playing")
         is_netease = media_app.startswith("网易云音乐")
-        # 网易云以官方播放状态为准；其他播放器用回环强度判断，避免残留频谱拖住退出。
-        netease_playing = is_netease and media_playing and bool(str(media.get("media_title") or "").strip())
-        level = float(ms.get("music_level", 0) or 0)
-        other_music_playing = ((not is_netease) and bool(ms.get("music_active"))
-                               and (level >= 8 or (media_playing and level >= 3)))
+        has_track = bool(str(media.get("media_title") or media.get("media_artist") or "").strip())
+        # 网易云继续使用其 SMTC 状态；其它已知音乐软件也必须处于明确播放状态并带曲目信息。
+        # 暂停、停止、无媒体或仅有声音电平时一律退出音乐场景。
+        netease_playing = is_netease and media_playing and has_track
+        other_music_playing = ((not is_netease) and media_playing and has_track
+                               and any(media_app.startswith(name) for name in MUSIC_PLAYER_NAMES))
         if netease_playing or other_music_playing:
             preferred = st.get("netease_auto_screen") or ""
             if preferred:
