@@ -1,7 +1,8 @@
 """TURZX 屏境（作者 Niku）: 本地编辑器服务 + 副屏引擎 + 系统托盘。
 
-Uso: python app.py [--background] [--no-browser] [--no-tray]
+Uso: python app.py [--background] [--no-browser] [--system-browser] [--no-tray]
   --background  inicia sem abrir o editor (usado ao iniciar com o Windows)
+  默认打开无地址栏、无标签页的独立桌面窗口；--system-browser 可临时改用系统浏览器。
 """
 import copy
 import ctypes
@@ -16,7 +17,6 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import autostart
@@ -25,10 +25,11 @@ import renderer
 import theme_ops
 import themes
 from engine import Engine, editor_preview_values, save_config
-from paths import CONFIG_PATH, DATA_DIR, DEVICE_CACHE, LOG_PATH, MEDIA_DIR, WEB_DIR, ensure_data_dir
+from paths import ASSETS_DIR, CONFIG_PATH, DATA_DIR, DEVICE_CACHE, LOG_PATH, MEDIA_DIR, WEB_DIR, ensure_data_dir
 from PIL import Image
 from sensors import CATALOG
 from version import VERSION
+from desktop_window import open_editor
 
 HOST, PORT = "127.0.0.1", 8777
 MEDIA_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".mp4", ".mkv", ".webm", ".mov", ".avi"}
@@ -172,6 +173,11 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         if path == "/":
             path = "/index.html"
+        if path == "/favicon.ico":
+            icon = os.path.join(ASSETS_DIR, "icon.ico")
+            if os.path.isfile(icon):
+                with open(icon, "rb") as f:
+                    return self._send(f.read(), "image/x-icon")
         if path == "/api/state":
             return self._send({"version": VERSION, "config": engine.cfg, "catalog": CATALOG, "fonts": renderer.list_fonts(),
                                "media": media_list(), "ffmpeg": bool(engine.media.ffmpeg), **self._status()})
@@ -519,14 +525,14 @@ def main():
     url = f"http://{HOST}:{PORT}/"
     if already_running(url):  # segunda execução: só abre o editor da que já está rodando
         if "--background" not in args:
-            webbrowser.open(url)
+            open_editor(url, use_system_browser="--system-browser" in args)
         return
     STATE["admin_task"] = autostart.task_installed()
     if STATE["admin_task"] and not STATE["admin"]:
         # modo administrador ativo, mas aberto pelo atalho comum: reabre pela tarefa (elevado, sem UAC)
         if autostart.run_task() == 0:
             if "--background" not in args:
-                threading.Timer(6.0, webbrowser.open, [url]).start()
+                threading.Timer(6.0, open_editor, [url, "--system-browser" in args]).start()
                 time.sleep(7)
             return
     if STATE["admin_task"] and STATE["admin"] and autostart.task_outdated():
@@ -558,7 +564,7 @@ def main():
     threading.Thread(target=warn_missing_afterburner, daemon=True).start()
     print(f"{time.ctime()} TURZX 屏境正在运行：{url}")
     if not args & {"--background", "--no-browser"}:
-        threading.Timer(1.0, webbrowser.open, [url]).start()
+        threading.Timer(1.0, open_editor, [url, "--system-browser" in args]).start()
 
     def quit_app():
         engine.blank()  # não deixa a tela congelada no último quadro

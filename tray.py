@@ -1,7 +1,6 @@
 """Ícone na bandeja do Windows."""
-import webbrowser
-
 import autostart
+import desktop_window
 import pystray
 from PIL import Image, ImageDraw
 
@@ -35,7 +34,7 @@ def run(engine, url, on_quit):
         engine.cfg["settings"]["autostart"] = enabled
 
     menu = pystray.Menu(
-        pystray.MenuItem("打开编辑器", lambda: webbrowser.open(url), default=True),
+        pystray.MenuItem("打开独立窗口", lambda: desktop_window.open_editor(url), default=True),
         pystray.MenuItem("下一屏", lambda: (setattr(engine, "pinned", None), engine.step(1))),
         pystray.MenuItem("随 Windows 启动", toggle_autostart, checked=lambda item: autostart.is_enabled(),
                          visible=lambda item: not autostart.task_installed()),

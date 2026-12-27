@@ -14,6 +14,7 @@ import psutil
 from PIL import Image, ImageChops
 
 import defaults
+import fps as fps_detect
 import hourly_chime
 import instrument_design
 import layout_audit
@@ -1228,6 +1229,7 @@ class Engine:
         self._game_auto_return = None
         self._game_last_seen = 0.0
         self._game_auto_checked = 0.0
+        self._game_detected = False
         self._hourly_cache = {}
         self._hourly_running = False
         self._alert_queue = []
@@ -1290,6 +1292,7 @@ class Engine:
             self._scene_return = None
             self._game_auto_active = False
             self._game_auto_return = None
+            self._game_detected = False
         self.weather.set_city(cfg["settings"]["city"])
         self._force_full = True
         self._brightness_sent = None
@@ -1475,14 +1478,21 @@ class Engine:
                 return i
         return None
 
-    def _game_is_running(self):
+    def _game_activity(self):
+        """返回（是否正在游戏, 应用名）。有可信 FPS 时以帧率为准，否则用全屏前台兜底。"""
         values = self.sensors.snapshot()
         fps = values.get("fps")
         app = str(values.get("fps_app") or "").strip()
         # 只有“已知游戏进程 + 正帧率”同时成立才算游戏。仅凭一个没有归属的
         # Afterburner 帧率（或残留的进程名）容易把音乐播放误判成游戏并抢走音乐屏。
         numeric = isinstance(fps, (int, float)) and not isinstance(fps, bool) and fps > 0
-        return numeric and app not in ("", "—")
+        if numeric and app not in ("", "—"):
+            return True, app
+        fallback = fps_detect.foreground_game_name()
+        return bool(fallback), fallback
+
+    def _game_is_running(self):
+        return self._game_activity()[0]
 
     def _restore_after_game(self):
         previous = self._game_auto_return
@@ -1501,11 +1511,13 @@ class Engine:
         if now - self._game_auto_checked < 0.25:
             return
         self._game_auto_checked = now
+        target = self._game_preset_index()
+        running, _app = self._game_activity()
+        # 即使游戏联动关闭或没有可用游戏屏，也记录游戏占用，防止环境声被误判成音乐。
+        self._game_detected = running
         if not self.cfg.get("settings", {}).get("scene_auto_enabled", True):
             if self._game_auto_active: self._restore_after_game()
             return
-        target = self._game_preset_index()
-        running = self._game_is_running() if target is not None else False
         if running:
             self._game_last_seen = now
             if self.pinned is None and target is not None:
@@ -1527,6 +1539,9 @@ class Engine:
 
     def _scene_rule(self):
         st = self.cfg.get("settings", {})
+        # 游戏拥有最高优先级：游戏环境声会进入系统回环，不能据此切到音乐屏。
+        if self._game_detected:
+            return None
         # 设置页“音乐触发”总开关：同时控制网易云和声卡回环检测到的其它音乐。
         if not st.get("netease_auto_enabled", True):
             return None

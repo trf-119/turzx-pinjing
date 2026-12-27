@@ -16,6 +16,8 @@ import threading
 import time
 from ctypes import wintypes
 
+import psutil
+
 from paths import RES_DIR
 
 # PresentMon 能测量任何持续呈递画面的前台程序。浏览器、视频和聊天软件也会
@@ -27,6 +29,10 @@ NON_GAME_APPS = {
     "chatgpt", "codex", "code", "weixin", "wechat", "qq", "tim", "discord", "telegram", "slack",
     "zoom", "teams", "ms-teams", "dingtalk", "feishu", "lark", "explorer", "searchhost",
     "applicationframehost", "systemsettings", "taskmgr", "notepad", "photos", "microsoft.photos",
+    "notepad++", "winword", "excel", "powerpnt", "outlook", "wps", "wpp", "et", "wpspdf",
+    "acrobat", "acrobatdc", "acrord32", "obs", "obs32", "obs64", "steam", "steamwebhelper",
+    "epicgameslauncher", "battlenet", "launcher", "wegame", "mihoyolauncher", "hyp",
+    "devenv", "idea64", "pycharm64", "webstorm64", "goland64", "windowsterminal", "cmd", "powershell",
 }
 
 
@@ -38,10 +44,65 @@ _u32 = ctypes.WinDLL("user32")
 _k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
 
+class _RECT(ctypes.Structure):
+    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long), ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", _RECT), ("rcWork", _RECT), ("dwFlags", wintypes.DWORD)]
+
+
+_u32.GetForegroundWindow.restype = wintypes.HWND
+_u32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+_u32.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(_RECT))
+_u32.GetWindowRect.restype = wintypes.BOOL
+_u32.IsZoomed.argtypes = (wintypes.HWND,)
+_u32.IsZoomed.restype = wintypes.BOOL
+_u32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+_u32.MonitorFromWindow.restype = ctypes.c_void_p
+_u32.GetMonitorInfoW.argtypes = (ctypes.c_void_p, ctypes.POINTER(_MONITORINFO))
+_u32.GetMonitorInfoW.restype = wintypes.BOOL
+
+
 def foreground_pid():
+    hwnd = _u32.GetForegroundWindow()
+    if not hwnd:
+        return 0
     pid = wintypes.DWORD()
-    _u32.GetWindowThreadProcessId(_u32.GetForegroundWindow(), ctypes.byref(pid))
+    _u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     return pid.value
+
+
+def foreground_game_name():
+    """FPS 不可用时，识别占据整个显示器的非黑名单前台程序作为游戏兜底。
+
+    普通最大化窗口覆盖的是工作区而非整个显示器，且带有最大化样式，因此不会被误判；
+    浏览器、播放器、聊天与办公程序即使全屏也被 is_game_app 排除。
+    """
+    hwnd = _u32.GetForegroundWindow()
+    if not hwnd or _u32.IsZoomed(hwnd):
+        return ""
+    rect = _RECT()
+    if not _u32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return ""
+    monitor = _u32.MonitorFromWindow(hwnd, 2)  # MONITOR_DEFAULTTONEAREST
+    info = _MONITORINFO(cbSize=ctypes.sizeof(_MONITORINFO))
+    if not monitor or not _u32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+        return ""
+    screen_w = info.rcMonitor.right - info.rcMonitor.left
+    screen_h = info.rcMonitor.bottom - info.rcMonitor.top
+    if screen_w <= 0 or screen_h <= 0:
+        return ""
+    # 宽高都覆盖至少 98% 才是真全屏；普通窗口或仅宽度撑满不被当作游戏。
+    if rect.right - rect.left < screen_w * .98 or rect.bottom - rect.top < screen_h * .98:
+        return ""
+    try:
+        name = psutil.Process(foreground_pid()).name()
+    except (psutil.Error, OSError):
+        return ""
+    if not is_game_app(name):
+        return ""
+    return os.path.splitext(name)[0]
 
 
 # ---------------------------------------------------------------- PresentMon
