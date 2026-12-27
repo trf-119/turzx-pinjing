@@ -21,7 +21,7 @@ import urllib.request
 import cover_match
 from PIL import Image
 
-USER_AGENT = "TURZX-Pinjing/1.1.0 (lyrics display; author Niku)"
+USER_AGENT = "TURZX-Pinjing/1.1.1 (lyrics display; author Niku)"
 _STAMP = re.compile(r"\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]")
 CACHE_VERSION = 7  # v7：用当前客户端封面识别同名歌曲的正确版本
 _CREDIT_ROLES = ("作词", "作曲", "编曲", "制作", "监制", "混音", "母带", "录音", "和声", "吉他", "贝斯",

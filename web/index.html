@@ -96,6 +96,15 @@
         <label class="check"><input id="autostart" type="checkbox"> 随 Windows 启动</label>
         <label class="check"><input id="bootScreen" type="checkbox"> 登录前点亮屏幕（Windows 启动期间）</label>
       </div>
+      <div class="sideCard chimeCard">
+        <div class="chimeCardHead">
+          <span class="chimeBadge">整点</span>
+          <span><b>整点报时</b><small>每个整点显示当前主题的 5 秒时钟</small></span>
+          <label class="chimeSwitch"><input id="hourlyChime" type="checkbox"><span><i></i></span></label>
+        </div>
+        <div class="chimeFacts"><span>触发 <b>每小时 00 分</b></span><span>时长 <b>5 秒</b></span><span>样式 <b>跟随主题</b></span></div>
+        <p class="chimeCardHint">开启后为全局显示，会短暂覆盖所有屏幕，随后恢复原屏幕且不改变轮播位置。关闭后不显示。</p>
+      </div>
       <details class="sideFold triggerFold" open>
         <summary><span><b>自动触发</b><small>音乐与游戏场景自动切屏</small></span><i id="triggerSummary">已开启</i></summary>
         <div class="playground foldBody"><div class="triggerSettings">
@@ -107,10 +116,6 @@
           <input id="lyricSyncOffset" type="range" min="-2000" max="2000" step="50" value="0">
           <small>歌词比声音慢时向右调“提前”；歌词比声音快时向左调“延后”。修改即时生效并自动保存。</small>
         </div>
-        <label class="hourlyChimeSetting">
-          <span><b>整点报时</b><small>每个整点的 00–04 秒用当前主题大屏显示时间 5 秒，不改变轮播位置</small></span>
-          <select id="hourlyChime"><option value="off">关闭</option><option value="global">全局显示（当前主题）</option></select>
-        </label>
         </div>
       </details>
       <details class="sideFold"><summary><span><b>设备与数据源</b><small>串口、转场、天气与监控提供程序</small></span></summary><div class="foldBody">

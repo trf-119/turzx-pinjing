@@ -1080,12 +1080,16 @@ function bindSettings() {
   populateNeteaseTargets();
   bind("#neteaseAutoScreen", "netease_auto_screen");
   bind("#lyricSyncOffset", "lyric_sync_offset_ms", Number, "input");
-  bind("#hourlyChime", "hourly_chime");
   syncSettingsControls();
   $("#brightness").addEventListener("input", syncSettingsControls);
   $("#sceneAuto").addEventListener("change", syncSettingsControls);
   $("#neteaseAuto").addEventListener("change", syncSettingsControls);
   $("#carousel").addEventListener("change", syncSettingsControls);
+  $("#hourlyChime").addEventListener("change", (e) => {
+    cfg.settings.hourly_chime = e.target.checked ? "global" : "off";
+    syncSettingsControls();
+    save();
+  });
   $("#lyricSyncOffset").addEventListener("input", syncSettingsControls);
   $("#lyricSyncReset").addEventListener("click", () => {
     cfg.settings.lyric_sync_offset_ms = 0;
@@ -1121,13 +1125,14 @@ function syncSettingsControls() {
   populateNeteaseTargets();
   for (const [id, key] of [["#brightness", "brightness"], ["#orientation", "orientation"], ["#city", "city"], ["#carousel", "carousel"],
     ["#transition", "transition"], ["#autostart", "autostart"], ["#port", "port"], ["#ffmpeg", "ffmpeg"], ["#lhm", "lhm_url"],
-    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"], ["#hourlyChime", "hourly_chime"]]) {
+    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"]]) {
     const e = $(id); if (!e) continue;
     if (e.type === "checkbox") e.checked = !!st[key]; else e.value = st[key] ?? "";
   }
   $("#gameAutoScreen").disabled = !st.scene_auto_enabled;
   $("#neteaseAutoScreen").disabled = !st.netease_auto_enabled;
   $("#brightnessVal").textContent = `${st.brightness}%`;
+  if ($("#hourlyChime")) $("#hourlyChime").checked = st.hourly_chime !== "off";
   const lyricOffset = Math.max(-2000, Math.min(2000, Number(st.lyric_sync_offset_ms) || 0));
   if ($("#lyricSyncOffset")) $("#lyricSyncOffset").value = lyricOffset;
   if ($("#lyricSyncVal")) $("#lyricSyncVal").textContent = lyricOffset > 0 ? `提前 ${lyricOffset} ms` : lyricOffset < 0 ? `延后 ${Math.abs(lyricOffset)} ms` : "0 ms";
