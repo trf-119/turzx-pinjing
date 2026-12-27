@@ -105,6 +105,25 @@
         <div class="chimeFacts"><span>触发 <b>每小时 00 分</b></span><span>时长 <b>5 秒</b></span><span>样式 <b>跟随主题</b></span></div>
         <p class="chimeCardHint">开启后为全局显示，会短暂覆盖所有屏幕，随后恢复原屏幕且不改变轮播位置。关闭后不显示。</p>
       </div>
+      <div class="sideCard gameAssistantCard">
+        <div class="assistantHead">
+          <span class="assistantBadge">GAME</span>
+          <span><b>游戏助手</b><small id="assistantStatus">待机 · 等待游戏启动</small></span>
+          <label class="chimeSwitch assistantSwitch"><input id="gameAssistantEnabled" type="checkbox"><span><i></i></span></label>
+        </div>
+        <div class="assistantGame" id="assistantGame">尚未检测到本次游戏</div>
+        <div class="assistantStats">
+          <span>本次时长<b id="assistantElapsed">00:00:00</b></span>
+          <span>平均 FPS<b id="assistantAvg">0</b></span>
+          <span>峰值 FPS<b id="assistantPeak">0</b></span>
+          <span>最低 FPS<b id="assistantLow">0</b></span>
+        </div>
+        <div class="assistantRows">
+          <div><span>Steam</span><b id="assistantSteam">正在读取本地数据…</b></div>
+          <div><span>最近游戏</span><b id="assistantRecent">暂无会话记录</b></div>
+        </div>
+        <p class="assistantHint">仅在本机统计 FPS 与时长，只读 Steam 客户端本地游戏库、最近游玩与时长；不需要账号密码，不改动游戏。</p>
+      </div>
       <details class="sideFold triggerFold" open>
         <summary><span><b>自动触发</b><small>音乐与游戏场景自动切屏</small></span><i id="triggerSummary">已开启</i></summary>
         <div class="playground foldBody"><div class="triggerSettings">

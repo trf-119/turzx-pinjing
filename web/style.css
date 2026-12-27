@@ -561,6 +561,22 @@ footer b { color: #8ab4f8; }
 .chimeFacts span { padding: 6px 3px; border: 1px solid rgba(255,255,255,.06); border-radius: 8px; background: rgba(8,17,31,.32); color: #8d9ab0; font-size: 8.8px; text-align: center; white-space: nowrap; }
 .chimeFacts b { display: block; margin-top: 2px; color: #e4d5b7; font-size: 9.4px; font-weight: 600; }
 .chimeCardHint { margin: 8px 0 0; color: #938c82; font-size: 9.2px; line-height: 1.5; }
+.gameAssistantCard { margin: 9px 0; padding: 11px; border: 1px solid rgba(100,210,255,.2); border-radius: 15px; background: linear-gradient(145deg, rgba(10,132,255,.105), rgba(100,60,180,.055)); }
+.assistantHead { display: flex; align-items: center; gap: 9px; }
+.assistantBadge { flex: none; width: 40px; height: 34px; display: grid; place-items: center; border: 1px solid rgba(100,210,255,.38); border-radius: 11px; background: rgba(10,132,255,.14); color: #7fd8ff; font-size: 8px; font-weight: 800; letter-spacing: .03em; }
+.assistantHead > span:nth-child(2) { min-width: 0; flex: 1; }
+.assistantHead b { display: block; color: #e8f2ff; font-size: 12px; font-weight: 600; }
+.assistantHead small { display: block; margin-top: 2px; color: #8ea6c3; font-size: 9.2px; line-height: 1.4; }
+.assistantGame { margin-top: 9px; padding: 7px 9px; overflow: hidden; border: 1px solid rgba(255,255,255,.06); border-radius: 9px; background: rgba(8,17,31,.34); color: #dce9fa; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.gameAssistantCard.active .assistantGame { border-color: rgba(48,209,88,.28); background: rgba(48,209,88,.085); color: #b8f5cb; }
+.assistantStats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-top: 6px; }
+.assistantStats span { padding: 6px 7px; border: 1px solid rgba(255,255,255,.055); border-radius: 8px; background: rgba(8,17,31,.28); color: #8294ad; font-size: 8.8px; }
+.assistantStats b { display: block; margin-top: 2px; color: #b9dcff; font-size: 11px; font-variant-numeric: tabular-nums; }
+.assistantRows { display: grid; gap: 4px; margin-top: 7px; }
+.assistantRows div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.assistantRows span { flex: none; width: 43px; color: #788ca7; font-size: 9px; }
+.assistantRows b { min-width: 0; flex: 1; overflow: hidden; color: #aebfd5; font-size: 9.4px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.assistantHint { margin: 8px 0 0; color: #7f91a9; font-size: 9px; line-height: 1.5; }
 
 /* ============================================================
    工作台信息架构重构：状态顶栏 / 工作区侧栏 / 全局控制与上下文属性

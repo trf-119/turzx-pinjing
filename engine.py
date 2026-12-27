@@ -23,9 +23,11 @@ import screen_bg
 import themes
 import turzx_screen
 from audio import MusicAnalyzer
+from game_assistant import GameAssistant
 from media import MediaCache, convert_for_device, device_video_name
-from paths import CONFIG_PATH, DEVICE_CACHE, MEDIA_DIR, ensure_data_dir, find_turzx_dir
+from paths import CONFIG_PATH, DATA_DIR, DEVICE_CACHE, MEDIA_DIR, ensure_data_dir, find_turzx_dir
 from sensors import Sensors
+from steam_data import SteamReader
 from turzx_screen import HEIGHT, WIDTH, TurzxScreen
 from weather import Weather
 
@@ -173,6 +175,14 @@ EDITOR_EXAMPLES = {
     "gpu_vendor": "NVIDIA", "gpu_name": "RTX 5070", "gpu_name_full": "NVIDIA GeForce RTX 5070",
     "ram_percent": 54, "ram_used": 8.6, "ram_total": 16,
     "fps": 144, "frametime": 6.9, "fps_app": "Counter-Strike 2",
+    "game_assistant_status": "游戏中", "game_session_name": "Counter-Strike 2",
+    "game_session_elapsed": "00:32:10", "game_session_elapsed_text": "32分钟10秒",
+    "game_session_start": "20:15", "game_session_fps_avg": 142, "game_session_fps_peak": 161,
+    "game_session_fps_low": 96, "game_recent_games": "Counter-Strike 2 · Dota 2 · Portal 2",
+    "game_recent_summary": "Counter-Strike 2 32分钟10秒 · Dota 2 1小时5分钟",
+    "steam_status": "已连接", "steam_recent_game": "Counter-Strike 2",
+    "steam_recent_playtime": "128.4 小时", "steam_recent_summary": "Counter-Strike 2 · Dota 2 · Portal 2",
+    "steam_installed_count": 12,
     "disk_percent": 46, "disk_c_percent": 46, "disk_c_used": 188, "disk_c_total": 407, "disk_c_free": 219, "disk_c_label": "系统盘",
     "disk_read_kbps": 0.24, "disk_write_kbps": 1.86,
     "net_down": 1.25, "net_up": 0.18, "ping_ms": 12, "ping_jitter_ms": 0.8, "ping_loss": 0.4,
@@ -1191,6 +1201,8 @@ class Engine:
         self.weather = Weather(self.cfg["settings"]["city"])
         self.music = MusicAnalyzer()
         self.music.start()
+        self.game_assistant = GameAssistant(os.path.join(DATA_DIR, "game-history.json"))
+        self.steam = SteamReader()
         ff = self.cfg["settings"].get("ffmpeg", "") or find_turzx_dir(self.cfg["settings"].get("turzx_dir", ""))
         self.media = MediaCache(MEDIA_DIR, ff)
         self.preview_media = MediaCache(MEDIA_DIR, ff, static=True)
@@ -1275,6 +1287,8 @@ class Engine:
         values = self.sensors.snapshot()
         values.update(self.weather.values)
         values.update(self.music.snapshot())
+        values.update(self.game_assistant.values(time.monotonic()))
+        values.update(self.steam.values())
         if editor:
             values = editor_preview_values(values)
             history = editor_preview_history(self.sensors.history)
@@ -1499,6 +1513,8 @@ class Engine:
 
     def _pick_screen(self):
         n = len(self.cfg["screens"])
+        self.game_assistant.update(self.sensors.snapshot(), time.monotonic(), time.time(),
+                                   enabled=bool(self.cfg.get("settings", {}).get("game_assistant_enabled", True)))
         self._update_game_auto()
         if not self._game_auto_active: self._update_scene_auto()
         chime = self._hourly_chime_screen()
@@ -1736,6 +1752,8 @@ class Engine:
         self._stop.set()
         self.music.stop()
         self.sensors.stop()
+        self.game_assistant.finish()
+        self.steam.stop()
 
     def _run(self):
         while not self._stop.is_set():

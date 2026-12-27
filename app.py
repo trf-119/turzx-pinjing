@@ -141,12 +141,15 @@ class Handler(BaseHTTPRequestHandler):
         values = engine.sensors.snapshot()
         values.update(engine.weather.values)
         values.update(engine.music.snapshot())
+        values.update(engine.game_assistant.values(time.monotonic()))
+        values.update(engine.steam.values())
         # 单独的网页编辑示例通道；真实 values 与实体屏完全不受影响。
         editor_values = editor_preview_values(values)
         # 音乐分析数值仅供律动绘制与颜色联动内部使用，不再作为可插入变量公开。
         for key in ("music_level", "music_bass", "music_mid", "music_treble"):
             values.pop(key, None)
         return {"status": engine.status, "current": engine.current, "pinned": engine.pinned, "values": values, "editor_values": editor_values,
+                "game_assistant": engine.game_assistant.snapshot(), "steam": engine.steam.snapshot(),
                 "scene_auto": engine.status.get("scene_auto", ""),
                 "wallpaper": engine._wallpaper, "wallpaper_error": engine._wallpaper_error,
                 "video_errors": engine.video_errors, "timing": engine.timing, **STATE}
