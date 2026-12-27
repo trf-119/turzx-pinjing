@@ -187,6 +187,7 @@ class MediaInfo:
         self._timeline_reported = 0.0
         self._timeline_wall = time.monotonic()
         self._timeline_playing = False
+        self._smtc_pause_since = 0.0
         self._progress_probe = NetEaseProgressProbe()
         self._visual_key = None
         self._visual_fraction = None
@@ -361,9 +362,18 @@ class MediaInfo:
                 # 进度线持续移动是实际正在播放的直接证据。部分版本 SMTC 的
                 # PlaybackStatus 会短暂报成 Paused；有新鲜像素证据时以它为准。
                 now = time.monotonic()
-                hint = self._progress_probe.playback_hint()
-                if hint is not None:
-                    status_raw = "Playing" if hint else "Paused"
+                # 普通暂停直接尊重 SMTC：暂停前刚动过一次的进度像素不能把“暂停”覆盖成“播放”。
+                # 仅当 SMTC 持续报 Paused，但进度线在观察到暂停之后又真实前进，才恢复为 Playing，
+                # 以兼容少数客户端短暂误报 Paused 的版本。
+                if status_raw == "Playing":
+                    self._smtc_pause_since = 0.0
+                elif status_raw == "Paused":
+                    if self._smtc_pause_since <= 0:
+                        self._smtc_pause_since = now
+                    if self._progress_probe.progressed_since(self._smtc_pause_since):
+                        status_raw = "Playing"
+                else:
+                    self._smtc_pause_since = 0.0
                 playing_now = status_raw == "Playing"
                 # 窗口最小化时 PrintWindow 读不到进度线。刚重启且尚未完成首次像素
                 # 校准时，不能从 0:00 重算整首歌，否则副屏会一直显示前奏歌词。
@@ -441,6 +451,7 @@ class MediaInfo:
             self._visual_key = None
             self._playback_token = None
             self._playback_since = 0.0
+            self._smtc_pause_since = 0.0
             self._visual_anchored = False
             self.lyrics.request("", "", "", 0.0)
         values["_media_sampled_at"] = time.monotonic()

@@ -251,3 +251,8 @@ class NetEaseProgressProbe:
             if not self._fresh or self._last_change <= 0:
                 return None
             return time.monotonic() - self._last_change < max_gap
+
+    def progressed_since(self, stamp):
+        """暂停被观察到之后，进度线是否又出现过新的真实变化。"""
+        with self._lock:
+            return self._fresh and self._last_change > stamp

@@ -1246,6 +1246,7 @@ class Engine:
         self._scene_target = None
         self._scene_return = None
         self._scene_last_active = 0.0
+        self._music_explicitly_stopped = False
         self._wallpaper = ""
         self._wallpaper_error = ""
         self.last_frame = None      # último quadro lógico enviado (para a prévia ao vivo)
@@ -1543,6 +1544,7 @@ class Engine:
 
     def _scene_rule(self):
         st = self.cfg.get("settings", {})
+        self._music_explicitly_stopped = False
         # 游戏拥有最高优先级：游戏环境声会进入系统回环，不能据此切到音乐屏。
         if self._game_detected:
             return None
@@ -1583,6 +1585,9 @@ class Engine:
         netease_playing = is_netease and media_playing and has_track
         other_music_playing = ((not is_netease) and media_playing and has_track
                                and any(media_app.startswith(name) for name in MUSIC_PLAYER_NAMES))
+        # 已知音乐软件明确报告暂停/停止时退出宽限要短；空采样或切换瞬间仍保留 2.5 秒防抖。
+        self._music_explicitly_stopped = ((is_netease or any(media_app.startswith(name) for name in MUSIC_PLAYER_NAMES))
+                                          and not media_playing and media_status in ("已暂停", "Paused", "已停止", "Stopped", "未播放", "Closed"))
         if netease_playing or other_music_playing:
             preferred = st.get("netease_auto_screen") or ""
             if preferred:
@@ -1604,7 +1609,8 @@ class Engine:
             self._scene_target = target; self.current = target; self.screen_started = time.time(); self.status["scene_auto"] = rule[0]
         elif target is None and self._scene_target is not None:
             # 退出宽限：短暂空采样或窗口状态切换不能把正在播放的音乐屏切走。
-            if now - self._scene_last_active < 2.5:
+            grace = 0.0 if (self._game_detected or self._music_explicitly_stopped) else 2.5
+            if now - self._scene_last_active < grace:
                 return
             if self.pinned is None and self._scene_return is not None and self._scene_return < len(self.cfg["screens"]):
                 self.current = self._scene_return; self.screen_started = time.time()
