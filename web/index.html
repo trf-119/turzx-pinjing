@@ -102,7 +102,8 @@
           <span><b>整点报时</b><small>每个整点显示当前主题的 5 秒时钟</small></span>
           <label class="chimeSwitch"><input id="hourlyChime" type="checkbox"><span><i></i></span></label>
         </div>
-        <div class="chimeFacts"><span>触发 <b>每小时 00 分</b></span><span>时长 <b>5 秒</b></span><span>样式 <b>跟随主题</b></span></div>
+        <div class="chimeFacts"><span>触发 <b>每小时 00 分</b></span><span>时长 <b id="chimeDurationText">5 秒</b></span><span>样式 <b>跟随主题</b></span></div>
+        <label class="chimeDuration"><span>显示时长 <b id="chimeDurationVal">5 秒</b></span><input id="hourlyChimeSeconds" type="range" min="2" max="60" step="1" value="5"></label>
         <p class="chimeCardHint">开启后为全局显示，会短暂覆盖所有屏幕，随后恢复原屏幕且不改变轮播位置。关闭后不显示。</p>
       </div>
       <div class="sideCard gameAssistantCard">
@@ -123,6 +124,24 @@
           <div><span>最近游戏</span><b id="assistantRecent">暂无会话记录</b></div>
         </div>
         <p class="assistantHint">仅在本机统计 FPS 与时长，只读 Steam 客户端本地游戏库、最近游玩与时长；不需要账号密码，不改动游戏。</p>
+      </div>
+      <div class="sideCard alertCenterCard">
+        <div class="alertCenterHead">
+          <span class="alertBadge">!</span>
+          <span><b>系统警报中心</b><small id="systemAlertSummary">运行正常 · 未触发警报</small></span>
+          <label class="chimeSwitch alertSwitch"><input id="systemAlertsEnabled" type="checkbox"><span><i></i></span></label>
+        </div>
+        <div class="alertThresholds">
+          <label>CPU 温度<b><input id="alertCpuTemp" type="number" min="50" max="115" step="1"><em>℃</em></b></label>
+          <label>GPU 温度<b><input id="alertGpuTemp" type="number" min="45" max="110" step="1"><em>℃</em></b></label>
+          <label>内存占用<b><input id="alertMemoryPercent" type="number" min="50" max="99" step="1"><em>%</em></b></label>
+          <label>显存占用<b><input id="alertVramPercent" type="number" min="50" max="99" step="1"><em>%</em></b></label>
+          <label>磁盘剩余<b><input id="alertDiskFreePercent" type="number" min="1" max="50" step="1"><em>%</em></b></label>
+          <label>电池电量<b><input id="alertBatteryPercent" type="number" min="5" max="50" step="1"><em>%</em></b></label>
+        </div>
+        <label class="alertDuration"><span>警报显示时长 <b id="alertDurationVal">10 秒</b></span><input id="alertDurationSeconds" type="range" min="3" max="60" step="1" value="10"></label>
+        <label class="alertNetworkCheck"><input id="alertNetworkDisconnect" type="checkbox"> 网络断开超过 5 秒时提醒</label>
+        <div class="alertCenterFoot"><small id="systemAlertState">高于阈值触发，恢复后自动解除；同一警报 5 分钟内不重复弹窗。</small><button id="systemAlertTest" type="button">测试警报</button></div>
       </div>
       <details class="sideFold triggerFold" open>
         <summary><span><b>自动触发</b><small>音乐与游戏场景自动切屏</small></span><i id="triggerSummary">已开启</i></summary>

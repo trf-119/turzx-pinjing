@@ -10,6 +10,7 @@ import threading
 import time
 
 import numpy as np
+import psutil
 from PIL import Image, ImageChops
 
 import defaults
@@ -28,6 +29,7 @@ from media import MediaCache, convert_for_device, device_video_name
 from paths import CONFIG_PATH, DATA_DIR, DEVICE_CACHE, MEDIA_DIR, ensure_data_dir, find_turzx_dir
 from sensors import Sensors
 from steam_data import SteamReader
+from system_alerts import SystemAlarmCenter, build_warning as build_system_warning
 from turzx_screen import HEIGHT, WIDTH, TurzxScreen
 from weather import Weather
 
@@ -1203,12 +1205,14 @@ class Engine:
         self.music.start()
         self.game_assistant = GameAssistant(os.path.join(DATA_DIR, "game-history.json"))
         self.steam = SteamReader()
+        self.system_alarms = SystemAlarmCenter()
         ff = self.cfg["settings"].get("ffmpeg", "") or find_turzx_dir(self.cfg["settings"].get("turzx_dir", ""))
         self.media = MediaCache(MEDIA_DIR, ff)
         self.preview_media = MediaCache(MEDIA_DIR, ff, static=True)
         self.preview_lock = threading.Lock()
         self.status = {"connected": False, "screen_id": "", "message": "正在启动…", "fps": 0, "current": 0,
-                       "game_auto": False, "hourly_chime": ""}
+                       "game_auto": False, "hourly_chime": "", "system_alerts_active": "",
+                       "system_alert_current": ""}
         self.current = preferred_start_index(self.cfg)
         self.screen_started = time.time()
         self.pinned = None          # índice fixado manualmente (pausa o carrossel)
@@ -1218,6 +1222,13 @@ class Engine:
         self._game_auto_checked = 0.0
         self._hourly_cache = {}
         self._hourly_running = False
+        self._alert_queue = []
+        self._alert_current = None
+        self._alert_until = 0.0
+        self._system_alert_running = False
+        self._system_active = []
+        self._battery_checked = -1e9
+        self._battery_value = None
         self._scene_target = None
         self._scene_return = None
         self._scene_last_active = 0.0
@@ -1345,7 +1356,11 @@ class Engine:
 
     def _hourly_chime_screen(self):
         """整点前 5 秒返回当前主题的覆盖屏；不修改 current/pinned/场景状态。"""
-        if self.cfg.get("settings", {}).get("hourly_chime", "global") != "global" or not hourly_chime.is_chime_time(time.localtime()):
+        try:
+            chime_seconds = max(2, min(60, int(float(self.cfg.get("settings", {}).get("hourly_chime_seconds", 5)))))
+        except (TypeError, ValueError):
+            chime_seconds = 5
+        if self.cfg.get("settings", {}).get("hourly_chime", "global") != "global" or not hourly_chime.is_chime_time(time.localtime(), chime_seconds):
             if self._hourly_running:
                 self._hourly_running = False
                 self._force_full = True
@@ -1373,6 +1388,62 @@ class Engine:
             self._force_full = True
         self.status["hourly_chime"] = time.strftime("%H:00")
         return screen
+
+    def _system_alert_screen(self, now):
+        """显示排队中的系统警报；同一主题背景与字体，高对比警示版式。"""
+        if not self.cfg.get("settings", {}).get("system_alerts_enabled", True) and (self._alert_current or {}).get("id") != "test":
+            self._alert_current = None
+            self._alert_queue.clear()
+            self.status["system_alert_current"] = ""
+            if self._system_alert_running:
+                self._system_alert_running = False
+                self._force_full = True
+            return None
+        if self._alert_current is not None and now >= self._alert_until:
+            self._alert_current = None
+            self.status["system_alert_current"] = ""
+            if self._system_alert_running:
+                self._system_alert_running = False
+                self._force_full = True
+        if self._alert_current is None and self._alert_queue:
+            self._alert_current = self._alert_queue.pop(0)
+            try:
+                seconds = max(3, min(120, int(float(self.cfg.get("settings", {}).get("alert_duration_seconds", 10)))))
+            except (TypeError, ValueError):
+                seconds = 10
+            self._alert_until = now + seconds
+        alert = self._alert_current
+        if alert is None:
+            return None
+        if not self._system_alert_running:
+            self._system_alert_running = True
+            self._force_full = True
+        self.status["system_alert_current"] = alert["title"] + " · " + alert["value"]
+        owner = active_theme_id(self.cfg) or "apple"
+        settings = self.cfg.get("settings", {})
+        screens = self.cfg.get("screens", [])
+        owned = [s for s in screens if s.get("theme_id") == owner and s.get("enabled", True) and s.get("kind") != "device_video"]
+        regular = [s for s in owned if not s.get("auto_on_music") and not s.get("auto_on_game")]
+        base = (regular or owned or screens or [{}])[0]
+        skin_name = base.get("skin") or settings.get("skin") or ""
+        meta = self.cfg.get("custom_themes", {}).get(owner) or themes.PRESET_THEMES.get(owner) or {}
+        theme_name = str(meta.get("name") or "TURZX").removesuffix("主题")
+        skin = self.cfg.get("skins", {}).get(skin_name, {})
+        portrait = orientation_mode(settings.get("orientation")) == "portrait"
+        active = list(self._system_active or [])
+        if all(a.get("id") != alert.get("id") for a in active):
+            active.insert(0, alert)
+        return build_system_warning(active, theme_name, skin_name, skin,
+                                    base.get("background", {"type": "gradient", "color1": "$bg1", "color2": "$bg2"}),
+                                    base.get("bg_decor"), portrait)
+
+    def test_system_alert(self):
+        self._alert_current = {"id": "test", "severity": "warning", "title": "系统警报测试", "value": "TEST",
+                               "detail": "这是一条主题化系统警告预览，不是真实硬件故障。"}
+        self._alert_until = time.monotonic() + 8.0
+        self._system_alert_running = False
+        self._force_full = True
+        return {"ok": True, "seconds": 8}
 
     def _game_preset_index(self):
         screens = self.cfg.get("screens", [])
@@ -1513,10 +1584,26 @@ class Engine:
 
     def _pick_screen(self):
         n = len(self.cfg["screens"])
-        self.game_assistant.update(self.sensors.snapshot(), time.monotonic(), time.time(),
+        now_mono = time.monotonic()
+        sensor_values = self.sensors.snapshot()
+        self.game_assistant.update(sensor_values, now_mono, time.time(),
                                    enabled=bool(self.cfg.get("settings", {}).get("game_assistant_enabled", True)))
+        if now_mono - self._battery_checked >= 5.0:
+            self._battery_checked = now_mono
+            try:
+                self._battery_value = psutil.sensors_battery()
+            except (AttributeError, OSError):
+                self._battery_value = None
+        new_alerts, self._system_active = self.system_alarms.evaluate(
+            sensor_values, self.cfg.get("settings", {}), now_mono, self._battery_value)
+        self._alert_queue.extend(a for a in new_alerts if all(q.get("id") != a.get("id") for q in self._alert_queue)
+                                 and (self._alert_current or {}).get("id") != a.get("id"))
+        self.status["system_alerts_active"] = " · ".join(a["title"] for a in self._system_active)
         self._update_game_auto()
         if not self._game_auto_active: self._update_scene_auto()
+        warning = self._system_alert_screen(now_mono)
+        if warning is not None:
+            return warning
         chime = self._hourly_chime_screen()
         if chime is not None:
             return chime

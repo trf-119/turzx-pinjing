@@ -253,6 +253,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not STATE["admin_task"] and want != autostart.is_enabled():
                     autostart.set_enabled(want)
                 return self._send({"ok": True, "config": engine.cfg})
+            if url.path == "/api/system_alerts/test":
+                return self._send(engine.test_system_alert())
             if url.path == "/api/config/import":
                 body = self._body()
                 if len(body) > 25 * 1024 * 1024:

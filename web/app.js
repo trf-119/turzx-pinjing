@@ -1094,7 +1094,17 @@ function bindSettings() {
   populateNeteaseTargets();
   bind("#neteaseAutoScreen", "netease_auto_screen");
   bind("#lyricSyncOffset", "lyric_sync_offset_ms", Number, "input");
+  bind("#hourlyChimeSeconds", "hourly_chime_seconds", Number, "input");
   bind("#gameAssistantEnabled", "game_assistant_enabled");
+  bind("#systemAlertsEnabled", "system_alerts_enabled");
+  bind("#alertCpuTemp", "alert_cpu_temp", Number, "input");
+  bind("#alertGpuTemp", "alert_gpu_temp", Number, "input");
+  bind("#alertMemoryPercent", "alert_memory_percent", Number, "input");
+  bind("#alertVramPercent", "alert_vram_percent", Number, "input");
+  bind("#alertDiskFreePercent", "alert_disk_free_percent", Number, "input");
+  bind("#alertBatteryPercent", "alert_battery_percent", Number, "input");
+  bind("#alertDurationSeconds", "alert_duration_seconds", Number, "input");
+  bind("#alertNetworkDisconnect", "alert_network_disconnect");
   syncSettingsControls();
   $("#brightness").addEventListener("input", syncSettingsControls);
   $("#sceneAuto").addEventListener("change", syncSettingsControls);
@@ -1106,6 +1116,16 @@ function bindSettings() {
     save();
   });
   $("#lyricSyncOffset").addEventListener("input", syncSettingsControls);
+  $("#hourlyChimeSeconds").addEventListener("input", syncSettingsControls);
+  $("#alertDurationSeconds").addEventListener("input", syncSettingsControls);
+  $("#systemAlertTest").addEventListener("click", async () => {
+    const state = $("#systemAlertState");
+    try {
+      const r = await fetch("/api/system_alerts/test", { method: "POST" }).then((x) => x.json());
+      if (r.error) throw new Error(r.error);
+      state.textContent = `测试警报已发送到副屏，持续 ${r.seconds || 8} 秒…`;
+    } catch (e) { state.textContent = `测试失败：${e.message || e}`; }
+  });
   $("#lyricSyncReset").addEventListener("click", () => {
     cfg.settings.lyric_sync_offset_ms = 0;
     syncSettingsControls();
@@ -1140,7 +1160,8 @@ function syncSettingsControls() {
   populateNeteaseTargets();
   for (const [id, key] of [["#brightness", "brightness"], ["#orientation", "orientation"], ["#city", "city"], ["#carousel", "carousel"],
     ["#transition", "transition"], ["#autostart", "autostart"], ["#port", "port"], ["#ffmpeg", "ffmpeg"], ["#lhm", "lhm_url"],
-    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"], ["#gameAssistantEnabled", "game_assistant_enabled"]]) {
+    ["#sceneAuto", "scene_auto_enabled"], ["#gameAutoScreen", "game_auto_screen"], ["#neteaseAuto", "netease_auto_enabled"], ["#neteaseAutoScreen", "netease_auto_screen"], ["#gameAssistantEnabled", "game_assistant_enabled"],
+    ["#systemAlertsEnabled", "system_alerts_enabled"], ["#alertCpuTemp", "alert_cpu_temp"], ["#alertGpuTemp", "alert_gpu_temp"], ["#alertMemoryPercent", "alert_memory_percent"], ["#alertVramPercent", "alert_vram_percent"], ["#alertDiskFreePercent", "alert_disk_free_percent"], ["#alertBatteryPercent", "alert_battery_percent"], ["#alertDurationSeconds", "alert_duration_seconds"], ["#alertNetworkDisconnect", "alert_network_disconnect"]]) {
     const e = $(id); if (!e) continue;
     if (e.type === "checkbox") e.checked = !!st[key]; else e.value = st[key] ?? "";
   }
@@ -1148,6 +1169,12 @@ function syncSettingsControls() {
   $("#neteaseAutoScreen").disabled = !st.netease_auto_enabled;
   $("#brightnessVal").textContent = `${st.brightness}%`;
   if ($("#hourlyChime")) $("#hourlyChime").checked = st.hourly_chime !== "off";
+  const chimeSeconds = Math.max(2, Math.min(60, Number(st.hourly_chime_seconds) || 5));
+  if ($("#hourlyChimeSeconds")) $("#hourlyChimeSeconds").value = chimeSeconds;
+  if ($("#chimeDurationVal")) $("#chimeDurationVal").textContent = `${chimeSeconds} 秒`;
+  if ($("#chimeDurationText")) $("#chimeDurationText").textContent = `${chimeSeconds} 秒`;
+  const alertSeconds = Math.max(3, Math.min(60, Number(st.alert_duration_seconds) || 10));
+  if ($("#alertDurationVal")) $("#alertDurationVal").textContent = `${alertSeconds} 秒`;
   const lyricOffset = Math.max(-2000, Math.min(2000, Number(st.lyric_sync_offset_ms) || 0));
   if ($("#lyricSyncOffset")) $("#lyricSyncOffset").value = lyricOffset;
   if ($("#lyricSyncVal")) $("#lyricSyncVal").textContent = lyricOffset > 0 ? `提前 ${lyricOffset} ms` : lyricOffset < 0 ? `延后 ${Math.abs(lyricOffset)} ms` : "0 ms";
@@ -1370,6 +1397,12 @@ async function pollStatus() {
     const r = await api("/api/status");
     values = r.values;
     renderGameAssistant(r.game_assistant || {}, r.steam || {});
+    if ($("#systemAlertSummary")) {
+      const enabled = cfg?.settings?.system_alerts_enabled !== false;
+      const current = r.status.system_alert_current || "", active = r.status.system_alerts_active || "";
+      $("#systemAlertSummary").textContent = !enabled ? "已关闭 · 不监控硬件阈值" : current ? `警报显示中 · ${current}` : active ? `异常：${active}` : "运行正常 · 未触发警报";
+      $(".alertCenterCard")?.classList.toggle("alerting", !!(enabled && (current || active)));
+    }
     editorValues = r.editor_values || editorValues;
     if ((r.wallpaper || "") !== wallpaperActive || (r.wallpaper_error || "") !== wallpaperError) {
       wallpaperActive = r.wallpaper || ""; wallpaperError = r.wallpaper_error || ""; renderWallpaperSection();

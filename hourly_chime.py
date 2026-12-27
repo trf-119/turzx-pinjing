@@ -29,8 +29,12 @@ _STYLES = {
 }
 
 
-def is_chime_time(local_time):
-    return local_time.tm_min == 0 and 0 <= local_time.tm_sec < CHIME_SECONDS
+def is_chime_time(local_time, seconds=CHIME_SECONDS):
+    try:
+        duration = max(1, min(60, int(seconds)))
+    except (TypeError, ValueError):
+        duration = CHIME_SECONDS
+    return local_time.tm_min == 0 and 0 <= local_time.tm_sec < duration
 
 
 def _text(text, x, y, w, h, size, color="$text", font="$font_num", align="center", **extra):
