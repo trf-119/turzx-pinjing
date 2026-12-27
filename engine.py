@@ -972,6 +972,27 @@ def add_theme_music_screens(cfg):
     return added or True
 
 
+def add_missing_trigger_screens(cfg):
+    """为旧配置补齐缺失的游戏/音乐触发屏；尊重主题删除记录。"""
+    settings = cfg.setdefault("settings", {})
+    if int(settings.get("trigger_scene_screens_rev", 0)) >= 1:
+        return False
+    existing = {s.get("preset_id") for s in cfg.get("screens", []) if s.get("preset_id")}
+    deleted = settings.setdefault("theme_deleted", {})
+    active = active_theme_id(cfg)
+    for owner in themes.PRESET_THEMES:
+        for screen in preset_designs.build_theme(owner):
+            pid = screen.get("preset_id")
+            trigger = bool(screen.get("auto_on_game") or screen.get("auto_on_music"))
+            if not trigger or pid in existing or pid in set(deleted.get(owner, [])):
+                continue
+            screen["enabled"] = owner == active
+            cfg.setdefault("screens", []).append(screen)
+            existing.add(pid)
+    settings["trigger_scene_screens_rev"] = 1
+    return True
+
+
 def load_config():
     ensure_data_dir()
     if os.path.isfile(CONFIG_PATH):
@@ -1024,6 +1045,7 @@ def load_config():
         changed = migrate_slow_wide_graphs(cfg) or changed
         changed = upgrade_overlapping_builtin_layouts(cfg) or changed
         changed = add_theme_music_screens(cfg) or changed
+        changed = add_missing_trigger_screens(cfg) or changed
         changed = normalize_music_auto_screens(cfg) or changed
         changed = normalize_orientation_layouts(cfg) or changed
         changed = update_screen_backgrounds(cfg) or changed
@@ -1215,6 +1237,7 @@ class Engine:
         migrate_slow_wide_graphs(cfg)
         upgrade_overlapping_builtin_layouts(cfg)
         normalize_runtime_fps(cfg)
+        add_missing_trigger_screens(cfg)
         normalize_music_auto_screens(cfg)
         normalize_orientation_layouts(cfg)
         save_config(cfg)

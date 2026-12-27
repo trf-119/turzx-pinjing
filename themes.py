@@ -300,7 +300,7 @@ PRESET_THEMES = {
     "neon": {"name": "赛博霓虹", "skin": "赛博霓虹", "description": "未来都市夜色，洋红与电光青霓虹边框，适合游戏和音乐。",
              "screens": ["neon_pulse", "neon_game", "neon_music"]},
     "forest": {"name": "森系自然", "skin": "森系自然", "description": "深林绿与暖琥珀光雾，圆润自然的呼吸感监控排布。",
-               "screens": ["forest_day", "forest_vitals", "forest_music"]},
+            "screens": ["forest_day", "forest_vitals", "forest_music", "game"]},
     "sunset": {"name": "暖阳日落", "skin": "暖阳日落", "description": "暮色珊瑚橙与蜂蜜金，温暖衬线大字和晚霞渐变。",
                "screens": ["sunset_evening", "sunset_game", "sunset_weather"]},
     "gundam": {"name": "高达主题", "skin": "高达机甲", "description": "蓝白红黄三色装甲、警示导轨、原创矢量芯片与显卡图标，热血硬朗的机甲 HUD。",
