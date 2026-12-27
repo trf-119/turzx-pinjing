@@ -242,8 +242,8 @@ class NetEaseProgressProbe:
                 return ""
 
     def window_playing(self, max_gap=3.0):
-        """进度线持续更新视为播放；超过 max_gap 秒未移动视为暂停。"""
-        return (not self._reading) or self._last_change <= 0 or time.monotonic() - self._last_change < max_gap
+        """只有可见进度线在近期真实移动才算播放；读不到/最小化/一直未动都不能推定播放。"""
+        return self.playback_hint(max_gap) is True
 
     def playback_hint(self, max_gap=3.0):
         """最近一次真实像素采样给出的播放/暂停证据；窗口不可见时返回 None。"""
