@@ -560,7 +560,9 @@ def main():
             local_boot.terminate()
     engine.start()  # conecta à tela o quanto antes; o resto da abertura segue em paralelo
     import power
-    power.watch(on_off=engine.blank, on_resume=engine.wake)  # desligar/suspender apaga a tela
+    # 关机/睡眠以及仅关闭电脑显示器时同步熄灭副屏；恢复显示时重新点亮并重绘。
+    power.watch(on_off=engine.blank, on_resume=engine.wake,
+                on_monitor_off=engine.blank, on_monitor_on=engine.wake)
     threading.Thread(target=warn_missing_afterburner, daemon=True).start()
     print(f"{time.ctime()} TURZX 屏境正在运行：{url}")
     if not args & {"--background", "--no-browser"}:

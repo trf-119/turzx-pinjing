@@ -1225,7 +1225,7 @@ class Engine:
         self.preview_lock = threading.Lock()
         self.status = {"connected": False, "screen_id": "", "message": "正在启动…", "fps": 0, "current": 0,
                        "game_auto": False, "hourly_chime": "", "system_alerts_active": "",
-                       "system_alert_current": ""}
+                       "system_alert_current": "", "display_blanked": False}
         self.current = preferred_start_index(self.cfg)
         self.screen_started = time.time()
         self.pinned = None          # índice fixado manualmente (pausa o carrossel)
@@ -1666,6 +1666,7 @@ class Engine:
         """Apaga a tela (brilho zero e imagem preta). Usado ao desligar, suspender ou sair do app:
         muitas placas-mãe mantêm a USB alimentada e a tela ficaria mostrando o último quadro."""
         self._blanked = True
+        self.status["display_blanked"] = True
 
         def off(lcd):
             if self._video:
@@ -1682,6 +1683,7 @@ class Engine:
     def wake(self):
         """Volta da suspensão: reacende e redesenha tudo."""
         self._blanked = False
+        self.status["display_blanked"] = False
         self._brightness_sent = None
         self._force_full = True
         self._shown = None
